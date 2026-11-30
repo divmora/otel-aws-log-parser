@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/divmora/otel-aws-log-processor/compare/v0.4.0...v0.5.0) (2026-11-30)
+
+
+### Features
+
+* **deploy:** tag CloudFormation resources with Project and Environment ([#57](https://github.com/divmora/otel-aws-log-processor/issues/57)) ([4e077b9](https://github.com/divmora/otel-aws-log-processor/commit/4e077b94b0a1f115080554c96b38774e9bb1870c))
+* **release:** attach the CloudFormation template to GitHub releases ([#56](https://github.com/divmora/otel-aws-log-processor/issues/56)) ([45c5fd1](https://github.com/divmora/otel-aws-log-processor/commit/45c5fd10904f8d716ee08a4e0cb32afdbb9540d8))
+
+
+### Bug Fixes
+
+* **lambda:** read S3 log buckets in their own region ([#59](https://github.com/divmora/otel-aws-log-processor/issues/59)) ([8ed8447](https://github.com/divmora/otel-aws-log-processor/commit/8ed8447e872b41a9c7169618038e9df99bbb44b2))
+
 ## [0.4.0](https://github.com/divmora/otel-aws-log-processor/compare/v0.3.1...v0.4.0) (2026-11-30)
 
 
