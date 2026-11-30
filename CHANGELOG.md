@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0](https://github.com/divmora/otel-aws-log-processor/compare/v0.3.1...v0.4.0) (2026-11-30)
+
+
+### Features
+
+* **aws:** dual-stack S3/CloudWatch endpoints and Lambda ENIs ([#53](https://github.com/divmora/otel-aws-log-processor/issues/53)) ([5c9c7ec](https://github.com/divmora/otel-aws-log-processor/commit/5c9c7eca042b1eb4b21e01ea3121d6c81901f66e))
+* **processor:** add engine, device model and bot detection to User-Agent enrichment ([#51](https://github.com/divmora/otel-aws-log-processor/issues/51)) ([aca3f8e](https://github.com/divmora/otel-aws-log-processor/commit/aca3f8e071ac65b9083bcf73b073ed9df6639e0f))
+* **processor:** add User-Agent string parser and telemetry enrichment ([0fa1ce9](https://github.com/divmora/otel-aws-log-processor/commit/0fa1ce98dc9f52bf4fed563b6527768258de1a5a))
+
 ## [0.3.1](https://github.com/divmora/otel-aws-log-processor/compare/v0.3.0...v0.3.1) (2026-10-08)
 
 
