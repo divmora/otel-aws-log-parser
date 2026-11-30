@@ -60,7 +60,7 @@ func ReadAndParseFromS3(ctx context.Context, logger *slog.Logger, s3Client *s3.C
 	if err != nil {
 		return nil, fmt.Errorf("failed to get S3 object: %w", err)
 	}
-	defer result.Body.Close()
+	defer func() { _ = result.Body.Close() }()
 
 	var reader io.Reader = result.Body
 
@@ -70,7 +70,7 @@ func ReadAndParseFromS3(ctx context.Context, logger *slog.Logger, s3Client *s3.C
 		if err != nil {
 			return nil, fmt.Errorf("failed to create gzip reader: %w", err)
 		}
-		defer gzReader.Close()
+		defer func() { _ = gzReader.Close() }()
 		reader = gzReader
 	}
 
@@ -159,7 +159,7 @@ func ReadAndParseJSONFromS3(ctx context.Context, logger *slog.Logger, s3Client *
 	if err != nil {
 		return nil, fmt.Errorf("failed to get S3 object: %w", err)
 	}
-	defer result.Body.Close()
+	defer func() { _ = result.Body.Close() }()
 
 	var reader io.Reader = result.Body
 
@@ -169,7 +169,7 @@ func ReadAndParseJSONFromS3(ctx context.Context, logger *slog.Logger, s3Client *
 		if err != nil {
 			return nil, fmt.Errorf("failed to create gzip reader: %w", err)
 		}
-		defer gzReader.Close()
+		defer func() { _ = gzReader.Close() }()
 		reader = gzReader
 	}
 
@@ -260,7 +260,7 @@ func ReadAndParseParquetFromS3[T any](ctx context.Context, logger *slog.Logger, 
 	if err != nil {
 		return nil, fmt.Errorf("failed to get S3 object: %w", err)
 	}
-	defer result.Body.Close()
+	defer func() { _ = result.Body.Close() }()
 
 	// Download to memory for random access required by Parquet
 	data, err := io.ReadAll(result.Body)

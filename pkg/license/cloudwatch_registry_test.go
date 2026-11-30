@@ -46,9 +46,10 @@ func (m *mockCloudWatchRegistryAPI) PutMetricData(ctx context.Context, params *c
 		var entitlementKey, resourceARN string
 		for _, dim := range datum.Dimensions {
 			if dim.Name != nil && dim.Value != nil {
-				if *dim.Name == "EntitlementKey" {
+				switch *dim.Name {
+				case "EntitlementKey":
 					entitlementKey = *dim.Value
-				} else if *dim.Name == "ResourceARN" {
+				case "ResourceARN":
 					resourceARN = *dim.Value
 				}
 			}
@@ -127,9 +128,10 @@ func (m *mockCloudWatchRegistryAPI) GetMetricData(ctx context.Context, params *c
 		var entitlementKey, resourceARN string
 		for _, dim := range query.MetricStat.Metric.Dimensions {
 			if dim.Name != nil && dim.Value != nil {
-				if *dim.Name == "EntitlementKey" {
+				switch *dim.Name {
+				case "EntitlementKey":
 					entitlementKey = *dim.Value
-				} else if *dim.Name == "ResourceARN" {
+				case "ResourceARN":
 					resourceARN = *dim.Value
 				}
 			}

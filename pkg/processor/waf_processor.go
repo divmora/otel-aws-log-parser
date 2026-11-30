@@ -65,7 +65,7 @@ type WAFAdapter struct {
 }
 
 func (a *WAFAdapter) GetResourceKey() string {
-	return a.WAFLogEntry.WebACLID
+	return a.WebACLID
 }
 
 func (a *WAFAdapter) GetResourceAttributes() []model.OTelAttribute {
@@ -74,15 +74,15 @@ func (a *WAFAdapter) GetResourceAttributes() []model.OTelAttribute {
 		{Key: "cloud.platform", Value: model.StringValue("aws_waf")},
 		{Key: "cloud.service", Value: model.StringValue("waf")},
 		{Key: "service.name", Value: model.StringValue("waf-log-parser")},
-		{Key: "aws.waf.web_acl_id", Value: model.StringValue(a.WAFLogEntry.WebACLID)},
+		{Key: "aws.waf.web_acl_id", Value: model.StringValue(a.WebACLID)},
 	}
 
 	// Try extracting from WebACLID
 	extractedAccount := ""
 	extractedRegion := ""
 
-	if a.WAFLogEntry.WebACLID != "" {
-		r, acc := utils.ParseRegionAccountFromARN(a.WAFLogEntry.WebACLID)
+	if a.WebACLID != "" {
+		r, acc := utils.ParseRegionAccountFromARN(a.WebACLID)
 		if r == "" {
 			extractedRegion = "global"
 		} else {
@@ -109,25 +109,25 @@ func (a *WAFAdapter) GetResourceAttributes() []model.OTelAttribute {
 
 func (a *WAFAdapter) ToOTel() model.OTelLogRecord {
 	// WAF timestamp is already int64 (milliseconds)
-	timeUnixNano := a.WAFLogEntry.Timestamp * 1000000
+	timeUnixNano := a.Timestamp * 1000000
 
 	attributes := a.BuildAttributes()
 
 	severityText := "INFO"
 	severityNumber := 9
-	if a.WAFLogEntry.ResponseCodeSent != nil && *a.WAFLogEntry.ResponseCodeSent >= 500 {
+	if a.ResponseCodeSent != nil && *a.ResponseCodeSent >= 500 {
 		severityText = "ERROR"
 		severityNumber = 17
-	} else if a.WAFLogEntry.Action == "BLOCK" || (a.WAFLogEntry.ResponseCodeSent != nil && *a.WAFLogEntry.ResponseCodeSent >= 400) {
+	} else if a.Action == "BLOCK" || (a.ResponseCodeSent != nil && *a.ResponseCodeSent >= 400) {
 		severityText = "WARN"
 		severityNumber = 13
 	}
 
-	bodyContent := fmt.Sprintf("%s %s %s", a.WAFLogEntry.HTTPRequest.HTTPMethod, a.WAFLogEntry.HTTPRequest.URI, a.WAFLogEntry.Action)
+	bodyContent := fmt.Sprintf("%s %s %s", a.HTTPRequest.HTTPMethod, a.HTTPRequest.URI, a.Action)
 
 	traceID := ""
 	// Try to extract Trace ID from headers
-	for _, h := range a.WAFLogEntry.HTTPRequest.Headers {
+	for _, h := range a.HTTPRequest.Headers {
 		if strings.EqualFold(h.Name, "X-Amzn-Trace-Id") {
 			traceID = utils.ParseAWSTraceID(h.Value)
 			break
@@ -135,8 +135,8 @@ func (a *WAFAdapter) ToOTel() model.OTelLogRecord {
 	}
 
 	// Fallback to RequestID if it matches Trace ID format
-	if traceID == "" && a.WAFLogEntry.HTTPRequest.RequestID != "" {
-		traceID = utils.ParseAWSTraceID(a.WAFLogEntry.HTTPRequest.RequestID)
+	if traceID == "" && a.HTTPRequest.RequestID != "" {
+		traceID = utils.ParseAWSTraceID(a.HTTPRequest.RequestID)
 	}
 
 	if traceID == "" {

@@ -100,7 +100,7 @@ func TestParseCloudFrontLogFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(tmpfile.Name()) // clean up
+	defer func() { _ = os.Remove(tmpfile.Name()) }() // clean up
 
 	// Write content
 	fields1 := []string{
@@ -124,7 +124,7 @@ func TestParseCloudFrontLogFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	var entries []*CloudFrontLogEntry
 	scanner := bufio.NewScanner(file)
