@@ -6,6 +6,14 @@ before:
   hooks:
     - go mod tidy
     - go mod verify
+    # Versioned CloudFormation template for the release assets: the default
+    # ImageUri is pinned to this release's GHCR tag instead of :latest. sed is
+    # used (not templated_extra_files) so CloudFormation {{resolve:...}}
+    # dynamic references in the template are left untouched.
+    - >-
+      sh -c 'mkdir -p .release &&
+      sed "s#ghcr.io/divmora/otel-aws-log-processor:latest#ghcr.io/divmora/otel-aws-log-processor:{{ .Version }}#"
+      deploy/cloudformation/lambda.yaml > .release/otel-aws-log-processor-cloudformation.yaml'
 
 builds:
   # ============================================================================
@@ -90,6 +98,8 @@ archives:
 checksum:
   name_template: 'checksums.txt'
   algorithm: sha256
+  extra_files:
+    - glob: ./.release/otel-aws-log-processor-cloudformation.yaml
 
 changelog:
   sort: asc
@@ -139,3 +149,5 @@ release:
   extra_files:
     - glob: ./release.sig*
     - glob: ./crl.divcrl*
+    # CloudFormation template matching this release (ImageUri pinned above)
+    - glob: ./.release/otel-aws-log-processor-cloudformation.yaml

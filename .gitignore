@@ -10,6 +10,9 @@ bootstrap
 # Local build directory
 bin/
 
+# GoReleaser generated release assets
+.release/
+
 # Test binary, built with `go test -c`
 *.test
 
