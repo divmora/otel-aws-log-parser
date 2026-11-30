@@ -251,7 +251,7 @@ func TestWAFAdapter_EnrichUserAgent(t *testing.T) {
 	if attrMap["user_agent.version"] != "7.68.0" {
 		t.Errorf("got user_agent.version %q, want 7.68.0", attrMap["user_agent.version"])
 	}
-	if attrMap["device.name"] != "Tool" {
-		t.Errorf("got device.name %q, want Tool", attrMap["device.name"])
+	if attrMap["device.name"] != "tool" {
+		t.Errorf("got device.name %q, want tool", attrMap["device.name"])
 	}
 }

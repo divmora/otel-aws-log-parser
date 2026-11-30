@@ -66,9 +66,9 @@ type ALBAdapter struct {
 }
 
 func (a ALBAdapter) GetResourceKey() string {
-	arn := a.ALBLogEntry.TargetGroupARN
+	arn := a.TargetGroupARN
 	if arn == "" || arn == "-" {
-		arn = a.ALBLogEntry.ELB
+		arn = a.ELB
 	}
 	return arn
 }
@@ -109,7 +109,7 @@ func (a ALBAdapter) GetResourceAttributes() []model.OTelAttribute {
 
 func (a ALBAdapter) ToOTel() model.OTelLogRecord {
 	// Convert timestamp
-	timeUnixNano := utils.ConvertTimestamp(a.ALBLogEntry.Time)
+	timeUnixNano := utils.ConvertTimestamp(a.Time)
 
 	// Build attributes
 	attributes := a.BuildAttributes()
@@ -118,19 +118,19 @@ func (a ALBAdapter) ToOTel() model.OTelLogRecord {
 	severityText := "INFO"
 	severityNumber := 9
 
-	if a.ALBLogEntry.ELBStatusCode >= 500 {
+	if a.ELBStatusCode >= 500 {
 		severityText = "ERROR"
 		severityNumber = 17
-	} else if a.ALBLogEntry.ELBStatusCode >= 400 {
+	} else if a.ELBStatusCode >= 400 {
 		severityText = "WARN"
 		severityNumber = 13
 	}
 
 	// Build body
-	bodyContent := strings.Join([]string{a.ALBLogEntry.RequestVerb, a.ALBLogEntry.RequestURL, a.ALBLogEntry.RequestProto}, " ")
+	bodyContent := strings.Join([]string{a.RequestVerb, a.RequestURL, a.RequestProto}, " ")
 
 	// Parse trace ID
-	traceID := utils.ParseAWSTraceID(a.ALBLogEntry.TraceID)
+	traceID := utils.ParseAWSTraceID(a.TraceID)
 
 	// Generate a random Span ID (16 hex chars)
 	spanID := utils.GenerateSpanID()

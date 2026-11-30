@@ -122,8 +122,8 @@ func (a CloudFrontAdapter) GetResourceKey() string {
 	if a.DistributionID != "" {
 		return a.DistributionID
 	}
-	if a.CloudFrontLogEntry != nil && a.CloudFrontLogEntry.CSHost != "" && a.CloudFrontLogEntry.CSHost != "-" {
-		return a.CloudFrontLogEntry.CSHost
+	if a.CloudFrontLogEntry != nil && a.CSHost != "" && a.CSHost != "-" {
+		return a.CSHost
 	}
 	return "cloudfront"
 }
@@ -154,7 +154,7 @@ func (a CloudFrontAdapter) GetResourceAttributes() []model.OTelAttribute {
 func (a CloudFrontAdapter) ToOTel() model.OTelLogRecord {
 	// Convert timestamp
 	// Date: 2019-12-04, Time: 21:02:31
-	timeStr := fmt.Sprintf("%sT%sZ", a.CloudFrontLogEntry.Date, a.CloudFrontLogEntry.Time)
+	timeStr := fmt.Sprintf("%sT%sZ", a.Date, a.Time)
 	t, err := time.Parse(time.RFC3339, timeStr)
 	var timeUnixNano int64
 	if err != nil {
@@ -167,15 +167,15 @@ func (a CloudFrontAdapter) ToOTel() model.OTelLogRecord {
 
 	severityText := "INFO"
 	severityNumber := 9
-	if a.CloudFrontLogEntry.SCStatus >= 500 {
+	if a.SCStatus >= 500 {
 		severityText = "ERROR"
 		severityNumber = 17
-	} else if a.CloudFrontLogEntry.SCStatus >= 400 {
+	} else if a.SCStatus >= 400 {
 		severityText = "WARN"
 		severityNumber = 13
 	}
 
-	bodyContent := fmt.Sprintf("%s %s %d", a.CloudFrontLogEntry.CSMethod, a.CloudFrontLogEntry.CSURIStem, a.CloudFrontLogEntry.SCStatus)
+	bodyContent := fmt.Sprintf("%s %s %d", a.CSMethod, a.CSURIStem, a.SCStatus)
 
 	traceID := utils.GenerateTraceID()
 	spanID := utils.GenerateSpanID()

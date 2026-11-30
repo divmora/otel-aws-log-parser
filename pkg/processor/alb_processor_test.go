@@ -165,7 +165,16 @@ func TestALBAdapter_EnrichUserAgent(t *testing.T) {
 	if attrMap["user_agent.os.name"] != "Windows" {
 		t.Errorf("got user_agent.os.name %q, want Windows", attrMap["user_agent.os.name"])
 	}
-	if attrMap["device.name"] != "PC" {
-		t.Errorf("got device.name %q, want PC", attrMap["device.name"])
+	if attrMap["device.name"] != "desktop" {
+		t.Errorf("got device.name %q, want desktop", attrMap["device.name"])
+	}
+	if attrMap["user_agent.engine.name"] != "Blink" {
+		t.Errorf("got user_agent.engine.name %q, want Blink", attrMap["user_agent.engine.name"])
+	}
+	if attrMap["engine.name"] != "Blink" {
+		t.Errorf("got engine.name %q, want Blink", attrMap["engine.name"])
+	}
+	if attrMap["engine.version"] != "537.36" {
+		t.Errorf("got engine.version %q, want 537.36", attrMap["engine.version"])
 	}
 }

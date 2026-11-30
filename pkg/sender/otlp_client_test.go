@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -128,12 +127,8 @@ func TestParseHeaders(t *testing.T) {
 }
 
 func TestParseHeadersFromEnv(t *testing.T) {
-	os.Setenv("OTEL_EXPORTER_OTLP_HEADERS", "api-key=default_key,tenant=acme")
-	os.Setenv("OTEL_EXPORTER_OTLP_LOGS_HEADERS", "api-key=logs_override,log-level=debug")
-	defer func() {
-		os.Unsetenv("OTEL_EXPORTER_OTLP_HEADERS")
-		os.Unsetenv("OTEL_EXPORTER_OTLP_LOGS_HEADERS")
-	}()
+	t.Setenv("OTEL_EXPORTER_OTLP_HEADERS", "api-key=default_key,tenant=acme")
+	t.Setenv("OTEL_EXPORTER_OTLP_LOGS_HEADERS", "api-key=logs_override,log-level=debug")
 
 	headers := ParseHeadersFromEnv()
 	if headers["api-key"] != "logs_override" {

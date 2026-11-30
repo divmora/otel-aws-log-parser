@@ -7,7 +7,7 @@ import (
 
 func TestGetEnvBool(t *testing.T) {
 	key := "TEST_ENV_BOOL_VAL"
-	defer os.Unsetenv(key)
+	t.Cleanup(func() { _ = os.Unsetenv(key) })
 
 	tests := []struct {
 		envVal   string
@@ -30,9 +30,9 @@ func TestGetEnvBool(t *testing.T) {
 
 	for _, tt := range tests {
 		if tt.setEnv {
-			os.Setenv(key, tt.envVal)
+			mustSetenv(t, key, tt.envVal)
 		} else {
-			os.Unsetenv(key)
+			mustUnsetenv(t, key)
 		}
 
 		res := GetEnvBool(key, tt.defVal)
@@ -44,14 +44,14 @@ func TestGetEnvBool(t *testing.T) {
 
 func TestGetEnv(t *testing.T) {
 	key := "TEST_ENV_STR_VAL"
-	defer os.Unsetenv(key)
+	t.Cleanup(func() { _ = os.Unsetenv(key) })
 
-	os.Unsetenv(key)
+	mustUnsetenv(t, key)
 	if got := GetEnv(key, "default"); got != "default" {
 		t.Errorf("GetEnv unset = %q, want default", got)
 	}
 
-	os.Setenv(key, "custom")
+	mustSetenv(t, key, "custom")
 	if got := GetEnv(key, "default"); got != "custom" {
 		t.Errorf("GetEnv set = %q, want custom", got)
 	}
@@ -59,20 +59,34 @@ func TestGetEnv(t *testing.T) {
 
 func TestGetEnvInt(t *testing.T) {
 	key := "TEST_ENV_INT_VAL"
-	defer os.Unsetenv(key)
+	t.Cleanup(func() { _ = os.Unsetenv(key) })
 
-	os.Unsetenv(key)
+	mustUnsetenv(t, key)
 	if got := GetEnvInt(key, 42); got != 42 {
 		t.Errorf("GetEnvInt unset = %d, want 42", got)
 	}
 
-	os.Setenv(key, "100")
+	mustSetenv(t, key, "100")
 	if got := GetEnvInt(key, 42); got != 100 {
 		t.Errorf("GetEnvInt valid = %d, want 100", got)
 	}
 
-	os.Setenv(key, "not-an-int")
+	mustSetenv(t, key, "not-an-int")
 	if got := GetEnvInt(key, 42); got != 42 {
 		t.Errorf("GetEnvInt invalid = %d, want 42", got)
+	}
+}
+
+func mustSetenv(t *testing.T, key, value string) {
+	t.Helper()
+	if err := os.Setenv(key, value); err != nil {
+		t.Fatalf("setenv %s: %v", key, err)
+	}
+}
+
+func mustUnsetenv(t *testing.T, key string) {
+	t.Helper()
+	if err := os.Unsetenv(key); err != nil {
+		t.Fatalf("unsetenv %s: %v", key, err)
 	}
 }

@@ -70,6 +70,10 @@ func FloatValue(f float64) OTelAnyValue {
 	return OTelAnyValue{DoubleValue: &f}
 }
 
+func BoolValue(b bool) OTelAnyValue {
+	return OTelAnyValue{BoolValue: &b}
+}
+
 func AddAttr(attrs *[]OTelAttribute, key, value string) {
 	if value != "" && value != "-" {
 		*attrs = append(*attrs, OTelAttribute{
@@ -77,6 +81,13 @@ func AddAttr(attrs *[]OTelAttribute, key, value string) {
 			Value: StringValue(value),
 		})
 	}
+}
+
+func AddBoolAttr(attrs *[]OTelAttribute, key string, value bool) {
+	*attrs = append(*attrs, OTelAttribute{
+		Key:   key,
+		Value: BoolValue(value),
+	})
 }
 
 // EnsureRegionAccountAttributes ensures cloud.region and cloud.account.id are present

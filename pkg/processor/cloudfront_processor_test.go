@@ -128,7 +128,16 @@ func TestCloudFrontAdapter_EnrichUserAgent(t *testing.T) {
 	if attrMap["user_agent.os.name"] != "iOS" {
 		t.Errorf("got user_agent.os.name %q, want iOS", attrMap["user_agent.os.name"])
 	}
-	if attrMap["device.name"] != "iPhone" {
-		t.Errorf("got device.name %q, want iPhone", attrMap["device.name"])
+	if attrMap["device.name"] != "mobile" {
+		t.Errorf("got device.name %q, want mobile", attrMap["device.name"])
+	}
+	if attrMap["user_agent.engine.name"] != "WebKit" {
+		t.Errorf("got user_agent.engine.name %q, want WebKit", attrMap["user_agent.engine.name"])
+	}
+	if attrMap["engine.name"] != "WebKit" {
+		t.Errorf("got engine.name %q, want WebKit", attrMap["engine.name"])
+	}
+	if attrMap["engine.version"] != "605.1.15" {
+		t.Errorf("got engine.version %q, want 605.1.15", attrMap["engine.version"])
 	}
 }

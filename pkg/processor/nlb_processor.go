@@ -58,13 +58,13 @@ type NLBAdapter struct {
 }
 
 func (a NLBAdapter) GetResourceKey() string {
-	arn := a.NLBLogEntry.ChosenCertARN
+	arn := a.ChosenCertARN
 	if arn == "" || arn == "-" {
 		// Fallback to ListenerID or ELB name
-		arn = a.NLBLogEntry.ListenerID // often contains ARN
+		arn = a.ListenerID // often contains ARN
 	}
 	if arn == "" || arn == "-" {
-		arn = a.NLBLogEntry.ELB
+		arn = a.ELB
 	}
 	return arn
 }
@@ -100,7 +100,7 @@ func (a NLBAdapter) GetResourceAttributes() []model.OTelAttribute {
 
 func (a NLBAdapter) ToOTel() model.OTelLogRecord {
 	// Convert timestamp
-	timeUnixNano := utils.ConvertTimestamp(a.NLBLogEntry.Time)
+	timeUnixNano := utils.ConvertTimestamp(a.Time)
 
 	// Build attributes
 	attributes := a.BuildAttributes()
@@ -110,7 +110,7 @@ func (a NLBAdapter) ToOTel() model.OTelLogRecord {
 	severityNumber := 9
 
 	// Build body
-	bodyContent := fmt.Sprintf("%s log for %s", a.NLBLogEntry.Type, a.NLBLogEntry.ELB)
+	bodyContent := fmt.Sprintf("%s log for %s", a.Type, a.ELB)
 
 	// Generate trace and span IDs
 	traceID := utils.GenerateTraceID()
