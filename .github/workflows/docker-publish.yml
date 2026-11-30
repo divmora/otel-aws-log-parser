@@ -8,6 +8,10 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   ci-cd:
     uses: divmora/.github/.github/workflows/docker-publish.yml@main
