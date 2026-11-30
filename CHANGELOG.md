@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/divmora/otel-aws-log-processor/compare/v0.5.0...v0.6.0) (2026-11-30)
+
+
+### Features
+
+* **license:** close free-tier gaps and add processor accounts ([#62](https://github.com/divmora/otel-aws-log-processor/issues/62)) ([f81f269](https://github.com/divmora/otel-aws-log-processor/commit/f81f2697108e9236a1a9d7b5b1add6d73bf803f8))
+* **license:** free production tier and INR per-resource pricing ([#60](https://github.com/divmora/otel-aws-log-processor/issues/60)) ([f33b642](https://github.com/divmora/otel-aws-log-processor/commit/f33b64278feae257465edf77a62359b81ed5da3d))
+
 ## [0.5.0](https://github.com/divmora/otel-aws-log-processor/compare/v0.4.0...v0.5.0) (2026-11-30)
 
 
