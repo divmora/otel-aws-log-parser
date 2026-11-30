@@ -8,14 +8,17 @@ import (
 
 func TestParseUserAgent(t *testing.T) {
 	tests := []struct {
-		name      string
-		ua        string
-		wantNil   bool
-		wantName  string
-		wantVer   string
-		wantOS    string
-		wantOSVer string
-		wantDev   string
+		name          string
+		ua            string
+		wantNil       bool
+		wantName      string
+		wantVer       string
+		wantEngine    string
+		wantEngineVer string
+		wantOS        string
+		wantOSVer     string
+		wantDev       string
+		wantIsBot     bool
 	}{
 		{
 			name:    "Empty string",
@@ -33,247 +36,408 @@ func TestParseUserAgent(t *testing.T) {
 			wantNil: true,
 		},
 		{
-			name:      "Chrome on Windows 10",
-			ua:        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-			wantName:  "Chrome",
-			wantVer:   "120.0.0.0",
-			wantOS:    "Windows",
-			wantOSVer: "10.0",
-			wantDev:   "PC",
+			name:          "Chrome on Windows 10",
+			ua:            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+			wantName:      "Chrome",
+			wantVer:       "120.0.0.0",
+			wantEngine:    "Blink",
+			wantEngineVer: "537.36",
+			wantOS:        "Windows",
+			wantOSVer:     "10.0",
+			wantDev:       "desktop",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Firefox on macOS",
-			ua:        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:109.0) Gecko/20100101 Firefox/119.0",
-			wantName:  "Firefox",
-			wantVer:   "119.0",
-			wantOS:    "macOS",
-			wantOSVer: "10.15",
-			wantDev:   "Macintosh",
+			name:          "Firefox on macOS",
+			ua:            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:109.0) Gecko/20100101 Firefox/119.0",
+			wantName:      "Firefox",
+			wantVer:       "119.0",
+			wantEngine:    "Gecko",
+			wantEngineVer: "109.0",
+			wantOS:        "macOS",
+			wantOSVer:     "10.15",
+			wantDev:       "desktop",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Safari on macOS",
-			ua:        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15",
-			wantName:  "Safari",
-			wantVer:   "17.1",
-			wantOS:    "macOS",
-			wantOSVer: "10.15.7",
-			wantDev:   "Macintosh",
+			name:          "Safari on macOS",
+			ua:            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15",
+			wantName:      "Safari",
+			wantVer:       "17.1",
+			wantEngine:    "WebKit",
+			wantEngineVer: "605.1.15",
+			wantOS:        "macOS",
+			wantOSVer:     "10.15.7",
+			wantDev:       "desktop",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Edge on Windows",
-			ua:        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36 Edg/119.0.0.0",
-			wantName:  "Edge",
-			wantVer:   "119.0.0.0",
-			wantOS:    "Windows",
-			wantOSVer: "10.0",
-			wantDev:   "PC",
+			name:          "Edge on Windows",
+			ua:            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36 Edg/119.0.0.0",
+			wantName:      "Edge",
+			wantVer:       "119.0.0.0",
+			wantEngine:    "Blink",
+			wantEngineVer: "537.36",
+			wantOS:        "Windows",
+			wantOSVer:     "10.0",
+			wantDev:       "desktop",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Opera on Windows",
-			ua:        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36 OPR/104.0.0.0",
-			wantName:  "Opera",
-			wantVer:   "104.0.0.0",
-			wantOS:    "Windows",
-			wantOSVer: "10.0",
-			wantDev:   "PC",
+			name:          "Opera on Windows",
+			ua:            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36 OPR/104.0.0.0",
+			wantName:      "Opera",
+			wantVer:       "104.0.0.0",
+			wantEngine:    "Blink",
+			wantEngineVer: "537.36",
+			wantOS:        "Windows",
+			wantOSVer:     "10.0",
+			wantDev:       "desktop",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Samsung Internet on Android Mobile",
-			ua:        "Mozilla/5.0 (Linux; Android 13; SM-S908B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.5481.154 Mobile Safari/537.36 SamsungBrowser/23.0",
-			wantName:  "Samsung Internet",
-			wantVer:   "23.0",
-			wantOS:    "Android",
-			wantOSVer: "13",
-			wantDev:   "Mobile",
+			name:          "Samsung Internet on Android Mobile",
+			ua:            "Mozilla/5.0 (Linux; Android 13; SM-S908B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.5481.154 Mobile Safari/537.36 SamsungBrowser/23.0",
+			wantName:      "Samsung Internet",
+			wantVer:       "23.0",
+			wantEngine:    "Blink",
+			wantEngineVer: "537.36",
+			wantOS:        "Android",
+			wantOSVer:     "13",
+			wantDev:       "mobile",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Mobile Safari on iPhone",
-			ua:        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1",
-			wantName:  "Safari",
-			wantVer:   "17.1",
-			wantOS:    "iOS",
-			wantOSVer: "17.1",
-			wantDev:   "iPhone",
+			name:          "Mobile Safari on iPhone",
+			ua:            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1",
+			wantName:      "Safari",
+			wantVer:       "17.1",
+			wantEngine:    "WebKit",
+			wantEngineVer: "605.1.15",
+			wantOS:        "iOS",
+			wantOSVer:     "17.1",
+			wantDev:       "mobile",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Safari on iPad",
-			ua:        "Mozilla/5.0 (iPad; CPU OS 16_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.5 Mobile/15E148 Safari/604.1",
-			wantName:  "Safari",
-			wantVer:   "16.5",
-			wantOS:    "iOS",
-			wantOSVer: "16.5",
-			wantDev:   "iPad",
+			name:          "Safari on iPad",
+			ua:            "Mozilla/5.0 (iPad; CPU OS 16_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.5 Mobile/15E148 Safari/604.1",
+			wantName:      "Safari",
+			wantVer:       "16.5",
+			wantEngine:    "WebKit",
+			wantEngineVer: "605.1.15",
+			wantOS:        "iOS",
+			wantOSVer:     "16.5",
+			wantDev:       "tablet",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Chrome on Android Tablet",
-			ua:        "Mozilla/5.0 (Linux; Android 12; SM-X800) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.5615.136 Safari/537.36",
-			wantName:  "Chrome",
-			wantVer:   "112.0.5615.136",
-			wantOS:    "Android",
-			wantOSVer: "12",
-			wantDev:   "Tablet",
+			name:          "Chrome on Android Tablet",
+			ua:            "Mozilla/5.0 (Linux; Android 12; SM-X800) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.5615.136 Safari/537.36",
+			wantName:      "Chrome",
+			wantVer:       "112.0.5615.136",
+			wantEngine:    "Blink",
+			wantEngineVer: "537.36",
+			wantOS:        "Android",
+			wantOSVer:     "12",
+			wantDev:       "tablet",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Chrome OS",
-			ua:        "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-			wantName:  "Chrome",
-			wantVer:   "120.0.0.0",
-			wantOS:    "Chrome OS",
-			wantOSVer: "",
-			wantDev:   "PC",
+			name:          "Chrome OS",
+			ua:            "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+			wantName:      "Chrome",
+			wantVer:       "120.0.0.0",
+			wantEngine:    "Blink",
+			wantEngineVer: "537.36",
+			wantOS:        "Chrome OS",
+			wantOSVer:     "14541.0.0",
+			wantDev:       "desktop",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Firefox on Linux",
-			ua:        "Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/119.0",
-			wantName:  "Firefox",
-			wantVer:   "119.0",
-			wantOS:    "Linux",
-			wantOSVer: "",
-			wantDev:   "PC",
+			name:          "Firefox on Linux",
+			ua:            "Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/119.0",
+			wantName:      "Firefox",
+			wantVer:       "119.0",
+			wantEngine:    "Gecko",
+			wantEngineVer: "109.0",
+			wantOS:        "Linux",
+			wantOSVer:     "",
+			wantDev:       "desktop",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Internet Explorer 11 (Trident)",
-			ua:        "Mozilla/5.0 (Windows NT 6.1; WOW64; Trident/7.0; rv:11.0) like Gecko",
-			wantName:  "Internet Explorer",
-			wantVer:   "11.0",
-			wantOS:    "Windows",
-			wantOSVer: "6.1",
-			wantDev:   "PC",
+			name:          "Internet Explorer 11 (Trident)",
+			ua:            "Mozilla/5.0 (Windows NT 6.1; WOW64; Trident/7.0; rv:11.0) like Gecko",
+			wantName:      "Internet Explorer",
+			wantVer:       "11.0",
+			wantEngine:    "Trident",
+			wantEngineVer: "7.0",
+			wantOS:        "Windows",
+			wantOSVer:     "6.1",
+			wantDev:       "desktop",
+			wantIsBot:     false,
 		},
 		{
-			name:      "Internet Explorer 10",
-			ua:        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; Trident/6.0)",
-			wantName:  "Internet Explorer",
-			wantVer:   "10.0",
-			wantOS:    "Windows",
-			wantOSVer: "6.1",
-			wantDev:   "PC",
+			name:          "Internet Explorer 10",
+			ua:            "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; Trident/6.0)",
+			wantName:      "Internet Explorer",
+			wantVer:       "10.0",
+			wantEngine:    "Trident",
+			wantEngineVer: "6.0",
+			wantOS:        "Windows",
+			wantOSVer:     "6.1",
+			wantDev:       "desktop",
+			wantIsBot:     false,
 		},
 		{
-			name:     "curl client",
-			ua:       "curl/7.68.0",
-			wantName: "curl",
-			wantVer:  "7.68.0",
-			wantDev:  "Tool",
+			name:          "Legacy Edge (EdgeHTML)",
+			ua:            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.18363",
+			wantName:      "Edge",
+			wantVer:       "18.18363",
+			wantEngine:    "EdgeHTML",
+			wantEngineVer: "18.18363",
+			wantOS:        "Windows",
+			wantOSVer:     "10.0",
+			wantDev:       "desktop",
+			wantIsBot:     false,
 		},
 		{
-			name:     "Wget client",
-			ua:       "Wget/1.20.3 (linux-gnu)",
-			wantName: "Wget",
-			wantVer:  "1.20.3",
-			wantDev:  "Tool",
+			name:          "curl client",
+			ua:            "curl/7.68.0",
+			wantName:      "curl",
+			wantVer:       "7.68.0",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "tool",
+			wantIsBot:     false,
 		},
 		{
-			name:     "Postman runtime",
-			ua:       "PostmanRuntime/7.29.0",
-			wantName: "Postman",
-			wantVer:  "7.29.0",
-			wantDev:  "Tool",
+			name:          "Wget client",
+			ua:            "Wget/1.20.3 (linux-gnu)",
+			wantName:      "Wget",
+			wantVer:       "1.20.3",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "tool",
+			wantIsBot:     false,
 		},
 		{
-			name:     "python-requests",
-			ua:       "python-requests/2.28.1",
-			wantName: "python-requests",
-			wantVer:  "2.28.1",
-			wantDev:  "Tool",
+			name:          "Postman runtime",
+			ua:            "PostmanRuntime/7.29.0",
+			wantName:      "Postman",
+			wantVer:       "7.29.0",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "tool",
+			wantIsBot:     false,
 		},
 		{
-			name:     "aiohttp",
-			ua:       "aiohttp/3.8.1",
-			wantName: "aiohttp",
-			wantVer:  "3.8.1",
-			wantDev:  "Tool",
+			name:          "python-requests",
+			ua:            "python-requests/2.28.1",
+			wantName:      "python-requests",
+			wantVer:       "2.28.1",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "tool",
+			wantIsBot:     false,
 		},
 		{
-			name:     "Go HTTP client",
-			ua:       "Go-http-client/1.1",
-			wantName: "Go-http-client",
-			wantVer:  "1.1",
-			wantDev:  "Tool",
+			name:          "aiohttp",
+			ua:            "aiohttp/3.8.1",
+			wantName:      "aiohttp",
+			wantVer:       "3.8.1",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "tool",
+			wantIsBot:     false,
 		},
 		{
-			name:     "Java client",
-			ua:       "Java/11.0.12",
-			wantName: "Java",
-			wantVer:  "11.0.12",
-			wantDev:  "Tool",
+			name:          "Go HTTP client",
+			ua:            "Go-http-client/1.1",
+			wantName:      "Go-http-client",
+			wantVer:       "1.1",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "tool",
+			wantIsBot:     false,
 		},
 		{
-			name:     "Apache-HttpClient",
-			ua:       "Apache-HttpClient/4.5.13 (Java/11.0.12)",
-			wantName: "Apache-HttpClient",
-			wantVer:  "4.5.13",
-			wantDev:  "Tool",
+			name:          "Java client",
+			ua:            "Java/11.0.12",
+			wantName:      "Java",
+			wantVer:       "11.0.12",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "tool",
+			wantIsBot:     false,
 		},
 		{
-			name:     "ELB Health Checker",
-			ua:       "ELB-HealthChecker/2.0",
-			wantName: "ELB-HealthChecker",
-			wantVer:  "2.0",
-			wantDev:  "AWS",
+			name:          "Apache-HttpClient",
+			ua:            "Apache-HttpClient/4.5.13 (Java/11.0.12)",
+			wantName:      "Apache-HttpClient",
+			wantVer:       "4.5.13",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "tool",
+			wantIsBot:     false,
 		},
 		{
-			name:     "Amazon CloudFront",
-			ua:       "Amazon CloudFront",
-			wantName: "Amazon CloudFront",
-			wantDev:  "AWS",
+			name:          "ELB Health Checker",
+			ua:            "ELB-HealthChecker/2.0",
+			wantName:      "ELB-HealthChecker",
+			wantVer:       "2.0",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "tool",
+			wantIsBot:     false,
 		},
 		{
-			name:     "Googlebot",
-			ua:       "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
-			wantName: "Googlebot",
-			wantVer:  "2.1",
-			wantDev:  "Bot",
+			name:          "Amazon CloudFront",
+			ua:            "Amazon CloudFront",
+			wantName:      "Amazon CloudFront",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "tool",
+			wantIsBot:     false,
 		},
 		{
-			name:     "Bingbot",
-			ua:       "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
-			wantName: "Bingbot",
-			wantVer:  "2.0",
-			wantDev:  "Bot",
+			name:          "Googlebot",
+			ua:            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+			wantName:      "Googlebot",
+			wantVer:       "2.1",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "bot",
+			wantIsBot:     true,
 		},
 		{
-			name:     "Baiduspider",
-			ua:       "Baiduspider+(+http://www.baidu.com/search/spider.htm)",
-			wantName: "Baiduspider",
-			wantDev:  "Bot",
+			name:          "Bingbot",
+			ua:            "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+			wantName:      "Bingbot",
+			wantVer:       "2.0",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "bot",
+			wantIsBot:     true,
 		},
 		{
-			name:     "YandexBot",
-			ua:       "Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)",
-			wantName: "YandexBot",
-			wantDev:  "Bot",
+			name:          "Baiduspider",
+			ua:            "Baiduspider+(+http://www.baidu.com/search/spider.htm)",
+			wantName:      "Baiduspider",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "bot",
+			wantIsBot:     true,
 		},
 		{
-			name:     "DuckDuckBot",
-			ua:       "DuckDuckBot/1.0; (+http://duckduckgo.com/duckduckbot.html)",
-			wantName: "DuckDuckBot",
-			wantDev:  "Bot",
+			name:          "YandexBot",
+			ua:            "Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)",
+			wantName:      "YandexBot",
+			wantVer:       "3.0",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "bot",
+			wantIsBot:     true,
 		},
 		{
-			name:     "FacebookBot",
-			ua:       "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
-			wantName: "FacebookBot",
-			wantDev:  "Bot",
+			name:          "DuckDuckBot",
+			ua:            "DuckDuckBot/1.0; (+http://duckduckgo.com/duckduckbot.html)",
+			wantName:      "DuckDuckBot",
+			wantVer:       "1.0",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "bot",
+			wantIsBot:     true,
 		},
 		{
-			name:     "Twitterbot",
-			ua:       "Twitterbot/1.0",
-			wantName: "Twitterbot",
-			wantDev:  "Bot",
+			name:          "FacebookBot",
+			ua:            "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+			wantName:      "FacebookBot",
+			wantVer:       "1.1",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "bot",
+			wantIsBot:     true,
 		},
 		{
-			name:     "Slackbot",
-			ua:       "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)",
-			wantName: "Slackbot",
-			wantDev:  "Bot",
+			name:          "Twitterbot",
+			ua:            "Twitterbot/1.0",
+			wantName:      "Twitterbot",
+			wantVer:       "1.0",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "bot",
+			wantIsBot:     true,
 		},
 		{
-			name:     "Generic Custom Client",
-			ua:       "CustomAPIClient/3.1.2",
-			wantName: "CustomAPIClient",
-			wantVer:  "3.1.2",
-			wantDev:  "Tool",
+			name:          "Slackbot",
+			ua:            "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)",
+			wantName:      "Slackbot",
+			wantVer:       "1.0",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "bot",
+			wantIsBot:     true,
+		},
+		{
+			name:          "Generic Custom Client",
+			ua:            "CustomAPIClient/3.1.2",
+			wantName:      "CustomAPIClient",
+			wantVer:       "3.1.2",
+			wantEngine:    "",
+			wantEngineVer: "",
+			wantDev:       "tool",
+			wantIsBot:     false,
+		},
+		{
+			name:          "Bingbot mobile on iPhone keeps bot device",
+			ua:            "Mozilla/5.0 (iPhone; CPU iPhone OS 7_0 like Mac OS X) AppleWebKit/537.51.1 (KHTML, like Gecko) Version/7.0 Mobile/11A465 Safari/9537.53 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+			wantName:      "Bingbot",
+			wantVer:       "2.0",
+			wantEngine:    "WebKit",
+			wantEngineVer: "537.51.1",
+			wantOS:        "iOS",
+			wantOSVer:     "7.0",
+			wantDev:       "bot",
+			wantIsBot:     true,
+		},
+		{
+			name:          "Pinterest in-app browser is not a bot",
+			ua:            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [Pinterest/iOS]",
+			wantEngine:    "WebKit",
+			wantEngineVer: "605.1.15",
+			wantOS:        "iOS",
+			wantOSVer:     "17.0",
+			wantDev:       "mobile",
+		},
+		{
+			name:      "Pinterestbot crawler",
+			ua:        "Mozilla/5.0 (compatible; Pinterestbot/1.0; +http://www.pinterest.com/bot.html)",
+			wantName:  "PinterestBot",
+			wantVer:   "1.0",
+			wantDev:   "bot",
+			wantIsBot: true,
+		},
+		{
+			name:          "Sogou mobile browser is not a bot",
+			ua:            "Mozilla/5.0 (Linux; Android 10; SM-G973F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0 Mobile Safari/537.36 SogouMobileBrowser/5.28.2",
+			wantName:      "Chrome",
+			wantVer:       "80.0",
+			wantEngine:    "Blink",
+			wantEngineVer: "537.36",
+			wantOS:        "Android",
+			wantOSVer:     "10",
+			wantDev:       "mobile",
+		},
+		{
+			name:      "Sogou web spider",
+			ua:        "Sogou web spider/4.0(+http://www.sogou.com/docs/help/webmasters.htm#07)",
+			wantName:  "Sogou",
+			wantVer:   "4.0",
+			wantDev:   "bot",
+			wantIsBot: true,
 		},
 	}
 
@@ -295,6 +459,12 @@ func TestParseUserAgent(t *testing.T) {
 			if got.Version != tt.wantVer {
 				t.Errorf("Version = %q, want %q", got.Version, tt.wantVer)
 			}
+			if got.EngineName != tt.wantEngine {
+				t.Errorf("EngineName = %q, want %q", got.EngineName, tt.wantEngine)
+			}
+			if got.EngineVersion != tt.wantEngineVer {
+				t.Errorf("EngineVersion = %q, want %q", got.EngineVersion, tt.wantEngineVer)
+			}
 			if got.OSName != tt.wantOS {
 				t.Errorf("OSName = %q, want %q", got.OSName, tt.wantOS)
 			}
@@ -303,6 +473,9 @@ func TestParseUserAgent(t *testing.T) {
 			}
 			if got.Device != tt.wantDev {
 				t.Errorf("Device = %q, want %q", got.Device, tt.wantDev)
+			}
+			if got.IsBot != tt.wantIsBot {
+				t.Errorf("IsBot = %v, want %v", got.IsBot, tt.wantIsBot)
 			}
 		})
 	}
@@ -315,30 +488,71 @@ func TestEnrichUserAgentAttributes(t *testing.T) {
 	EnrichUserAgentAttributes(&attrs, ua)
 
 	attrMap := make(map[string]string)
+	boolMap := make(map[string]bool)
 	for _, attr := range attrs {
 		if attr.Value.StringValue != nil {
 			attrMap[attr.Key] = *attr.Value.StringValue
 		}
+		if attr.Value.BoolValue != nil {
+			boolMap[attr.Key] = *attr.Value.BoolValue
+		}
 	}
 
-	expected := map[string]string{
-		"user_agent.name":       "Chrome",
-		"browser.name":          "Chrome",
-		"user_agent.version":    "120.0.0.0",
-		"browser.version":       "120.0.0.0",
-		"user_agent.os.name":    "Windows",
-		"os.name":               "Windows",
-		"user_agent.os.version": "10.0",
-		"os.version":            "10.0",
-		"device.name":           "PC",
+	expectedStrings := map[string]string{
+		"user_agent.name":           "Chrome",
+		"browser.name":              "Chrome",
+		"user_agent.version":        "120.0.0.0",
+		"browser.version":           "120.0.0.0",
+		"user_agent.engine.name":    "Blink",
+		"engine.name":               "Blink",
+		"user_agent.engine.version": "537.36",
+		"engine.version":            "537.36",
+		"user_agent.os.name":        "Windows",
+		"os.name":                   "Windows",
+		"user_agent.os.version":     "10.0",
+		"os.version":                "10.0",
+		"device.name":               "desktop",
+		"device.type":               "desktop",
+		"user_agent.device.name":    "desktop",
 	}
 
-	for k, wantVal := range expected {
+	for k, wantVal := range expectedStrings {
 		if gotVal, ok := attrMap[k]; !ok {
 			t.Errorf("missing expected attribute %q", k)
 		} else if gotVal != wantVal {
 			t.Errorf("attribute %q = %q, want %q", k, gotVal, wantVal)
 		}
+	}
+
+	// Verify is_bot boolean flag
+	if isBot, ok := boolMap["user_agent.is_bot"]; !ok {
+		t.Error("missing user_agent.is_bot attribute")
+	} else if isBot != false {
+		t.Errorf("user_agent.is_bot = %v, want false", isBot)
+	}
+
+	// Verify bot UA attributes
+	botUA := "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+	var botAttrs []model.OTelAttribute
+	EnrichUserAgentAttributes(&botAttrs, botUA)
+	botAttrMap := make(map[string]string)
+	botBoolMap := make(map[string]bool)
+	for _, attr := range botAttrs {
+		if attr.Value.StringValue != nil {
+			botAttrMap[attr.Key] = *attr.Value.StringValue
+		}
+		if attr.Value.BoolValue != nil {
+			botBoolMap[attr.Key] = *attr.Value.BoolValue
+		}
+	}
+	if botAttrMap["user_agent.name"] != "Googlebot" {
+		t.Errorf("got bot name %q, want Googlebot", botAttrMap["user_agent.name"])
+	}
+	if botAttrMap["device.name"] != "bot" {
+		t.Errorf("got bot device.name %q, want bot", botAttrMap["device.name"])
+	}
+	if isBot, ok := botBoolMap["user_agent.is_bot"]; !ok || !isBot {
+		t.Errorf("expected user_agent.is_bot true, got %v", isBot)
 	}
 
 	// Empty UA should not append anything
