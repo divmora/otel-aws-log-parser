@@ -23,7 +23,7 @@ items:
     custom_fields: {product: otel-aws-log-processor, license_tier: Pro, billing_cadence: Monthly, token_validity_days: 30, grace_period_days: 14}
     description: |
       AWS Log to OTel Processor — Pro Subscription (Monthly).
-      • Entitlement: 30-day licence key for the licensed number of monitored resources (ALBs, NLBs, CloudFront distributions, WAF web ACLs) across up to 3 AWS accounts named in the key; every monitored resource in production must be licensed.
+      • Entitlement: 30-day licence key for the licensed number of monitored resources (ALBs, NLBs, CloudFront distributions, WAF web ACLs) across up to 3 AWS accounts named in the key, plus up to 2 monitoring accounts where the processor runs (not counted); every monitored resource in production must be licensed.
       • Capabilities: production ALB, NLB, CloudFront (gzip) and AWS WAF log processing to any OTLP/HTTP backend, Secrets Manager credentials, CloudWatch EMF metrics, and next-business-day email support.
       • Fair use: 400 GB of uncompressed logs per licensed resource per month; higher volumes are quoted separately.
       • Licence & terms: source-available under Business Source License 1.1; production use beyond the free production tier requires a valid Divmora licence key for the licensed resources, accounts and term.
@@ -35,7 +35,7 @@ items:
     custom_fields: {product: otel-aws-log-processor, license_tier: Pro, billing_cadence: Annual, token_validity_days: 365, grace_period_days: 14}
     description: |
       AWS Log to OTel Processor — Pro Subscription (Annual).
-      • Entitlement: 365-day licence key for the licensed number of monitored resources (ALBs, NLBs, CloudFront distributions, WAF web ACLs) across up to 3 AWS accounts named in the key; every monitored resource in production must be licensed.
+      • Entitlement: 365-day licence key for the licensed number of monitored resources (ALBs, NLBs, CloudFront distributions, WAF web ACLs) across up to 3 AWS accounts named in the key, plus up to 2 monitoring accounts where the processor runs (not counted); every monitored resource in production must be licensed.
       • Capabilities: production ALB, NLB, CloudFront (gzip) and AWS WAF log processing to any OTLP/HTTP backend, Secrets Manager credentials, CloudWatch EMF metrics, and next-business-day email support.
       • Fair use: 400 GB of uncompressed logs per licensed resource per month; higher volumes are quoted separately.
       • Includes licence activation and a deployment walkthrough at no extra charge on the first annual term. Not separately priced and not refundable or creditable if unused.

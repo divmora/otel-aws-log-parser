@@ -244,7 +244,7 @@ We welcome contributions from the community! Please review our community documen
 This project is licensed under the **Business Source License 1.1 (BSL 1.1)** - see the [LICENSE](LICENSE) file for details.
 
 - **Non-Production Use**: 100% free of charge for local development, staging, QA, testing, CI/CD automated validation, and proof-of-concept evaluation. Simply set `ENVIRONMENT=development` or `staging`.
-- **Free Production Tier**: Production use is free, with no license key, within **1 AWS account** (logs from the same account the processor runs in), **up to 3 monitored resources** (ALBs, NLBs, CloudFront distributions, WAF web ACLs), and **30 GB/month** of uncompressed logs (~1 GB/day, fair use). Covers the ALB, NLB, CloudFront (gzip) and WAF parsers over OTLP/HTTP.
+- **Free Production Tier**: Production use is free, with no license key, within **1 AWS account** (logs from the same account the processor runs in), **up to 3 monitored resources** (ALBs, NLBs, CloudFront distributions, WAF web ACLs, counted once per account across all regions), and **30 GB/month** of uncompressed logs (~1 GB/day, fair use). Covers the ALB, NLB, CloudFront (gzip) and WAF parsers over OTLP/HTTP.
 - **Commercial License**: Production use beyond the free tier (more resources, multiple accounts, CloudFront Parquet, User-Agent enrichment and other paid features) requires a commercial license (EULA) from DIVMORA Technologies. See **[docs/plans.md](docs/plans.md)** for plans and the feature entitlement matrix.
 - **Change Date Conversion**: Each release converts to the permissive **Apache License, Version 2.0** three (3) years after its release.
 
@@ -265,7 +265,8 @@ Commercial licenses decouple charging units from raw AWS account counts, using *
 - **`claims.Limits.MaxMonthlyGB`**: Fair-use monthly throughput ceiling in Gigabytes (e.g., 10,000 GB on Pro, 50,000 GB on Enterprise). Enforcement is 100% non-blocking (zero logs dropped), emitting rate-limited warnings and telemetry for contractual true-ups.
 - **`claims.Limits.MaxResources`**: Maximum unique monitored resources allowed per container lifecycle (e.g., 25 on Pro, 50+ on Enterprise). Legacy tokens (`max_resources == 0`) remain uncapped for full backward compatibility.
 - **`claims.Scope.Resources`**: Optional list of allowed ARNs, wildcard glob patterns (`arn:aws:elasticloadbalancing:*:*:loadbalancer/app/*`), or short resource IDs (e.g., CloudFront distribution IDs).
-- **`claims.Limits.MaxAccounts`**: Maximum number of spoke AWS Accounts permitted.
+- **`claims.Scope.Accounts`** and **`claims.Scope.Custom["processor_accounts"]`**: source accounts whose logs may be processed, and the accounts the Lambda itself may run in (e.g. a central monitoring account, not counted against the account limit).
+- **`claims.Limits.MaxAccounts`**: Maximum number of distinct source AWS accounts (processor accounts excluded).
 - **In-Memory Tracking**: Thread-safe `ResourceTracker` and lock-free `QuotaTracker` deduplicate active resources and meter uncompressed stream bytes with `<0.5%` CPU overhead.
 - **CloudWatch EMF & Cross-Region Metrics**: Emits `BytesProcessed` (Bytes) and `ActiveMonitoredResources` gauges alongside `RecordsProcessed` and `LicenseViolations` under `Divmora/LogProcessor` and `Divmora/License` namespaces for real-time FinOps monitoring.
 - **Centralized Multi-Region Aggregation**: Metrics automatically aggregate into the central region specified in the signed license metadata (`claims.Metadata["metrics_region"]`, defaulting to `us-east-1`), enabling single-pane FinOps monitoring across all regional Lambda deployments without manual environment variable configuration.
@@ -275,7 +276,7 @@ Commercial licenses decouple charging units from raw AWS account counts, using *
 | Mode | Behavior |
 | :--- | :--- |
 | `DIVMORA_LICENSE_MODE=auto` *(Default)* | `strict` in production (or when production indicators are detected), `warn` in non-production. |
-| `DIVMORA_LICENSE_MODE=warn` | Emits structured warnings and stamps `divmora.license.status=unlicensed_production` in OTel telemetry and CloudWatch EMF without dropping logs or disrupting production pipelines. |
+| `DIVMORA_LICENSE_MODE=warn` | For licensed workloads: emits structured warnings and stamps the license status in OTel telemetry and CloudWatch EMF without dropping logs or disrupting production pipelines. Has no effect without a license key: workloads beyond the free production tier are blocked. |
 | `DIVMORA_LICENSE_MODE=strict` | Strictly enforces licensing compliance, rejecting invocations that exceed the free production tier without a valid license, or whose license is unverified or expired past the 14-day grace period. |
 
 Within the free production tier, invocations report `divmora.license.status=free_production`. Exceeding the 30 GB/month allowance never blocks: it only emits a rate-limited fair-use warning.

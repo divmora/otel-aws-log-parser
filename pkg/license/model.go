@@ -77,6 +77,10 @@ var DefaultTierFeatures = liblicense.TierFeatures{
 	TierEnterprise: []string{
 		"*",
 	},
+	// Trial keys evaluate the full Enterprise feature set for their (short) validity period.
+	TierTrial: []string{
+		"*",
+	},
 }
 
 // Customer encapsulates customer identification metadata within a signed license token.
@@ -637,7 +641,8 @@ func GetMaxMonthlyGB(c *Claims) int {
 }
 
 // ResolveCentralMetricsRegion extracts the authoritative centralized CloudWatch metrics region
-// from the cryptographically signed license claims metadata, strictly defaulting to "us-east-1".
+// from the cryptographically signed license claims metadata, defaulting to us-east-1 (or the
+// equivalent region of the current AWS partition, see FreeTierRegistryRegion).
 // No environment variable overrides are permitted to ensure uniform aggregation across all deployed regions.
 func ResolveCentralMetricsRegion(c *Claims) string {
 	if c != nil && c.Metadata != nil {
@@ -648,15 +653,39 @@ func ResolveCentralMetricsRegion(c *Claims) string {
 			return strings.TrimSpace(r)
 		}
 	}
+	return FreeTierRegistryRegion()
+}
+
+// FreeTierRegistryRegion returns the fixed region that hosts the resource registry for workloads
+// without a license key, so the free tier is counted once per AWS account rather than once per
+// region. It is us-east-1, or the equivalent region in partitions that cannot reach it.
+func FreeTierRegistryRegion() string {
+	r := GetCurrentRegion()
+	switch {
+	case strings.HasPrefix(r, "cn-"):
+		return "cn-north-1"
+	case strings.HasPrefix(r, "us-gov-"):
+		return "us-gov-west-1"
+	case strings.HasPrefix(r, "us-isob-"):
+		return "us-isob-east-1"
+	case strings.HasPrefix(r, "us-iso-"):
+		return "us-iso-east-1"
+	case strings.HasPrefix(r, "eusc-"):
+		return "eusc-de-east-1"
+	}
 	return "us-east-1"
 }
 
 // ResolveRegistryRegion determines the target AWS region for the CloudWatch distributed resource registry.
+// Without a license key (nil claims) the free-tier registry region (FreeTierRegistryRegion) is used.
 // If the license token specifies a global registry (Metadata["registry_scope"] == "global")
 // or explicitly defines a registry region (Metadata["registry_region"]), that centralized region is used.
 // Otherwise, it defaults to the local executing region (GetCurrentRegion()) for zero-latency regional isolation.
 func ResolveRegistryRegion(c *Claims) string {
-	if c != nil && c.Metadata != nil {
+	if c == nil {
+		return FreeTierRegistryRegion()
+	}
+	if c.Metadata != nil {
 		if r := strings.TrimSpace(c.Metadata["registry_region"]); r != "" {
 			return r
 		}

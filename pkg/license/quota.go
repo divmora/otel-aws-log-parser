@@ -30,6 +30,8 @@ type QuotaTracker struct {
 	maxContainerRecords int64
 	lastWarningTime     atomic.Int64 // Unix timestamp in seconds
 	throughputExceeded  atomic.Bool  // Manual or external overage signal
+	monthlyBytes        atomic.Int64 // Account-wide month-to-date volume read from CloudWatch
+	lastUsageRefresh    atomic.Int64 // Unix timestamp of the last monthly volume read
 }
 
 // NewQuotaTracker initializes a QuotaTracker with limits loaded from environment or defaults.
@@ -126,6 +128,9 @@ func (q *QuotaTracker) CheckThroughputQuota(maxMonthlyGB int) bool {
 		return true
 	}
 	if q.TotalBytesProcessed() > int64(maxMonthlyGB)*1_000_000_000 {
+		return true
+	}
+	if q.MonthlyBytes() > int64(maxMonthlyGB)*1_000_000_000 {
 		return true
 	}
 	return false

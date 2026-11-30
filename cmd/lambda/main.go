@@ -39,6 +39,7 @@ var (
 	otlpClient      *sender.OTLPClient
 	quotaTracker    *license.QuotaTracker
 	resourceTracker *license.ResourceTracker
+	accountTracker  *license.ResourceTracker
 )
 
 func getCloudWatchClientRaw(targetRegion string) *cloudwatch.Client {
@@ -160,6 +161,7 @@ func init() {
 
 	// Initialize Container Resource Tracker
 	resourceTracker = license.NewResourceTracker()
+	accountTracker = license.NewResourceTracker()
 
 	// Initialize CloudWatch Distributed Resource Registry for local region
 	_ = getCloudWatchRegistry(license.GetCurrentRegion())
@@ -224,6 +226,10 @@ func handler(ctx context.Context, sqsEvent events.SQSEvent) (events.SQSEventResp
 		return response, nil
 	}
 
+	// Bytes processed by this invocation only (the tracker is cumulative per container).
+	bytesAtStart := quotaTracker.TotalBytesProcessed()
+	invocationBytes := func() int64 { return quotaTracker.TotalBytesProcessed() - bytesAtStart }
+
 	failureAction := strings.ToLower(utils.GetEnv("DIVMORA_LICENSE_FAILURE_ACTION", "discard"))
 	callerAccount := license.ExtractCallerAccountID(ctx)
 	env := license.DetectEnvironment()
@@ -284,7 +290,7 @@ func handler(ctx context.Context, sqsEvent events.SQSEvent) (events.SQSEventResp
 				"registry_region", regRegion,
 				"action", failureAction,
 			)
-			license.EmitMetrics(ctx, getCloudWatchClient, preflightStatus, env, 0, getActiveResourceCount(regRegion), quotaTracker.TotalBytesProcessed())
+			license.EmitMetrics(ctx, getCloudWatchClient, preflightStatus, env, 0, getActiveResourceCount(regRegion), invocationBytes())
 
 			if failureAction == "dlq" {
 				for _, rec := range sqsEvent.Records {
@@ -486,6 +492,11 @@ func handler(ctx context.Context, sqsEvent events.SQSEvent) (events.SQSEventResp
 	}
 
 	// Evaluate license compliance
+	// Account-wide month-to-date volume for the fair-use allowance (cached hourly per container).
+	if !license.IsNonProductionEnvironment(env) {
+		quotaTracker.RefreshMonthlyUsage(ctx, getCloudWatchClientRaw(license.ResolveCentralMetricsRegion(claims)), env, time.Now())
+	}
+
 	licStatus, err := license.Enforce(license.EnforcementOptions{
 		Context:            ctx,
 		Environment:        env,
@@ -497,6 +508,7 @@ func handler(ctx context.Context, sqsEvent events.SQSEvent) (events.SQSEventResp
 		BatchRecordCount:   len(allEntries),
 		QuotaTracker:       quotaTracker,
 		ResourceTracker:    resourceTracker,
+		AccountTracker:     accountTracker,
 		CloudWatchRegistry: cwRegistry,
 		BucketName:         primaryBucket,
 		BucketNames:        processedBuckets,
@@ -510,7 +522,7 @@ func handler(ctx context.Context, sqsEvent events.SQSEvent) (events.SQSEventResp
 				"caller_account", callerAccount,
 				"action", failureAction,
 			)
-			license.EmitMetrics(ctx, getCloudWatchClient, licStatus, env, len(allEntries), getActiveResourceCount(regRegion), quotaTracker.TotalBytesProcessed(), sourceResources)
+			license.EmitMetrics(ctx, getCloudWatchClient, licStatus, env, len(allEntries), getActiveResourceCount(regRegion), invocationBytes(), sourceResources)
 
 			if failureAction == "dlq" {
 				for _, rec := range sqsEvent.Records {
@@ -540,7 +552,7 @@ func handler(ctx context.Context, sqsEvent events.SQSEvent) (events.SQSEventResp
 	}
 
 	// Emit CloudWatch Metric (asynchronous stdout EMF + cross-region PutMetricData if applicable)
-	license.EmitMetrics(ctx, getCloudWatchClient, licStatus, env, len(allEntries), getActiveResourceCount(regRegion), quotaTracker.TotalBytesProcessed(), sourceResources)
+	license.EmitMetrics(ctx, getCloudWatchClient, licStatus, env, len(allEntries), getActiveResourceCount(regRegion), invocationBytes(), sourceResources)
 
 	logger.Info("Lambda execution completed", "failures", len(response.BatchItemFailures))
 	return response, nil

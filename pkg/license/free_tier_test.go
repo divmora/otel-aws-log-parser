@@ -107,18 +107,18 @@ func TestFreeProductionTier_PaidFeature(t *testing.T) {
 	}
 }
 
-func TestFreeProductionTier_WarnModeDoesNotBlock(t *testing.T) {
+func TestFreeProductionTier_WarnModeStillBlocksWithoutKey(t *testing.T) {
 	status, err := Enforce(EnforcementOptions{
 		Environment:        "production",
 		EnforcementMode:    "warn",
 		CallerAccountID:    "123456789012",
 		SourceResourceARNs: overFreeTierResources,
 	})
-	if err != nil {
-		t.Fatalf("warn mode must not return an error, got %v", err)
+	if !errors.Is(err, ErrCommercialLicenseRequired) {
+		t.Fatalf("warn mode must not lift the free tier without a key, got %v", err)
 	}
 	if status.Valid || status.StatusReason != "unlicensed_production" {
-		t.Errorf("expected unlicensed_production status in warn mode, got %+v", status)
+		t.Errorf("expected unlicensed_production status, got %+v", status)
 	}
 }
 
@@ -137,5 +137,38 @@ func TestFreeProductionTier_MonthlyVolumeIsSoft(t *testing.T) {
 	}
 	if !status.Valid || status.StatusReason != StatusFreeProduction || !status.ThroughputExceeded {
 		t.Errorf("expected valid free_production with ThroughputExceeded, got %+v", status)
+	}
+}
+
+func TestFreeTierRegistryRegion_FixedPerPartition(t *testing.T) {
+	cases := map[string]string{
+		"ap-south-1":     "us-east-1",
+		"eu-west-1":      "us-east-1",
+		"us-east-1":      "us-east-1",
+		"cn-northwest-1": "cn-north-1",
+		"us-gov-east-1":  "us-gov-west-1",
+		"us-iso-west-1":  "us-iso-east-1",
+		"us-isob-east-1": "us-isob-east-1",
+		"eusc-de-east-1": "eusc-de-east-1",
+	}
+	for region, want := range cases {
+		t.Setenv("AWS_REGION", region)
+		if got := FreeTierRegistryRegion(); got != want {
+			t.Errorf("FreeTierRegistryRegion() in %s = %s, want %s", region, got, want)
+		}
+		// Without a license key the registry never follows the executing region.
+		if got := ResolveRegistryRegion(nil); got != want {
+			t.Errorf("ResolveRegistryRegion(nil) in %s = %s, want %s", region, got, want)
+		}
+	}
+}
+
+func TestResolveRegistryRegion_KeyedLicenseUnchanged(t *testing.T) {
+	t.Setenv("AWS_REGION", "ap-south-1")
+	if got := ResolveRegistryRegion(&Claims{}); got != "ap-south-1" {
+		t.Errorf("keyed license without registry metadata should stay regional, got %s", got)
+	}
+	if got := ResolveRegistryRegion(&Claims{Metadata: map[string]string{"registry_scope": "global", "metrics_region": "eu-west-1"}}); got != "eu-west-1" {
+		t.Errorf("global registry should use metrics_region, got %s", got)
 	}
 }

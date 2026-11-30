@@ -393,6 +393,7 @@ type EnforcementOptions struct {
 	BatchRecordCount   int
 	QuotaTracker       *QuotaTracker
 	ResourceTracker    *ResourceTracker
+	AccountTracker     *ResourceTracker // Distinct source AWS accounts seen by this container (Limits.MaxAccounts)
 	CloudWatchRegistry *CloudWatchRegistry
 	BucketName         string
 	BucketNames        []string
@@ -654,10 +655,10 @@ func Enforce(opts EnforcementOptions) (*ValidationStatus, error) {
 		return status, nil
 	}
 
-	// Verify Caller AWS Account ID against AllowedAWSAccounts
-	if callerAccount != "" && !status.Claims.IsAccountAllowed(callerAccount) {
-		mismatchMsg := fmt.Sprintf("COMMERCIAL LICENSE ACCOUNT MISMATCH: License is restricted to AWS accounts %v, but active Lambda caller account is '%s'",
-			GetAllowedAccounts(status.Claims), callerAccount)
+	// Verify the Lambda's own (processor) AWS account
+	if callerAccount != "" && !IsProcessorAccountAllowed(status.Claims, callerAccount) {
+		mismatchMsg := fmt.Sprintf("COMMERCIAL LICENSE ACCOUNT MISMATCH: The processor runs in AWS account '%s', which is not authorized by the license (processor accounts %v, source accounts %v). Ask licensing@divmora.com to add '%s' to the license's processor accounts",
+			callerAccount, GetProcessorAccounts(status.Claims), GetAllowedAccounts(status.Claims), callerAccount)
 		slog.Warn(mismatchMsg, "contact", "licensing@divmora.com")
 		status.Valid = false
 		status.StatusReason = "account_mismatch"
@@ -682,8 +683,8 @@ func Enforce(opts EnforcementOptions) (*ValidationStatus, error) {
 
 	// Verify Source AWS Account IDs extracted from parsed log records
 	for _, srcAccount := range opts.SourceAccountIDs {
-		if srcAccount != "" && !status.Claims.IsAccountAllowed(srcAccount) {
-			mismatchMsg := fmt.Sprintf("COMMERCIAL LICENSE SOURCE ACCOUNT MISMATCH: License is restricted to AWS accounts %v, but traffic source log record originates from account '%s'",
+		if srcAccount != "" && !IsSourceAccountAllowed(status.Claims, srcAccount, callerAccount) {
+			mismatchMsg := fmt.Sprintf("COMMERCIAL LICENSE SOURCE ACCOUNT MISMATCH: License is restricted to source AWS accounts %v, but log records originate from account '%s'",
 				GetAllowedAccounts(status.Claims), srcAccount)
 			slog.Warn(mismatchMsg, "contact", "licensing@divmora.com")
 			status.Valid = false
@@ -706,6 +707,19 @@ func Enforce(opts EnforcementOptions) (*ValidationStatus, error) {
 			}
 			return status, nil
 		}
+	}
+
+	// Verify the number of distinct source accounts against Limits.MaxAccounts
+	if exceeded, count, maxAccounts := checkMaxAccounts(status.Claims, opts.AccountTracker, opts.SourceAccountIDs, callerAccount); exceeded {
+		quotaMsg := fmt.Sprintf("COMMERCIAL LICENSE ACCOUNT QUOTA EXCEEDED: Logs originate from %d source AWS accounts, but the license allows %d", count, maxAccounts)
+		slog.Warn(quotaMsg, "source_accounts", count, "max_accounts", maxAccounts, "contact", "licensing@divmora.com")
+		status.Valid = false
+		status.StatusReason = "account_quota_exceeded"
+		status.Message = quotaMsg
+		if mode == "strict" {
+			return status, fmt.Errorf("%s: %w", quotaMsg, ErrResourceQuotaExceeded)
+		}
+		return status, nil
 	}
 
 	// Verify Feature Entitlements for Exercised Features

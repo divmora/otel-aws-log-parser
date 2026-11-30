@@ -247,9 +247,10 @@ func TestEnforceProductionWithoutLicense(t *testing.T) {
 		SourceResourceARNs: overFreeTierResources,
 	}
 
+	// Warn mode does not lift the free tier without a key.
 	warnStatus, err := Enforce(warnOpts)
-	if err != nil {
-		t.Fatalf("unexpected error in warn mode: %v", err)
+	if !errors.Is(err, ErrCommercialLicenseRequired) {
+		t.Fatalf("expected ErrCommercialLicenseRequired in warn mode, got: %v", err)
 	}
 	if warnStatus.Valid {
 		t.Error("expected valid=false for unlicensed production")
@@ -2888,8 +2889,8 @@ func TestEnforce_EnvironmentVariableSpoofing_WarnMode(t *testing.T) {
 	}
 
 	status, err := Enforce(opts)
-	if err != nil {
-		t.Fatalf("expected nil error in warn mode, got: %v", err)
+	if !errors.Is(err, ErrCommercialLicenseRequired) {
+		t.Fatalf("expected ErrCommercialLicenseRequired in warn mode above the free tier, got: %v", err)
 	}
 	if status.Valid {
 		t.Errorf("expected status.Valid=false in warn mode above the free production tier")
