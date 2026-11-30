@@ -57,7 +57,7 @@ flowchart LR
 | Plan | Target Audience | Monitored Resource Capacity | Included Monthly Throughput (fair use) | AWS Account Scope | List Price (GST extra) | Key Architectural Focus |
 |---|---|:---:|:---:|:---:|:---:|---|
 | **Community Tier (Free BSL)** | Developers, small teams, side projects | Non-prod: up to 10 · Production: up to 3 | Production: 30 GB / month (~1 GB/day) | 1 Account (same-account logs) | **Free** | Evaluation, staging validation, and small production workloads |
-| **Pro Plan** | Growth Startups, Engineering Teams | Every licensed resource (typically 4–50) | **400 GB / resource / month** | Up to 3 Accounts | **₹1,000 / res / mo** or **₹10,000 / res / yr** | Production ALB, NLB, CloudFront Gzip, and WAF log streaming to OTLP |
+| **Pro Plan** | Growth Startups, Engineering Teams | Every licensed resource (typically 4–50) | **400 GB / resource / month** | Up to 3 source accounts + 2 processor accounts | **₹1,000 / res / mo** or **₹10,000 / res / yr** | Production ALB, NLB, CloudFront Gzip, and WAF log streaming to OTLP |
 | **Enterprise Plan** | Scale-Ups, Enterprises, SecOps | Every licensed resource | **1 TB / resource / month** | Unlimited Accounts / AWS Org | **₹2,000 / res / mo** or **₹20,000 / res / yr** | Parquet, AWS Organization fleets, User-Agent enrichment, all future modules, P1 support response within 4 business hours (IST, Mon–Fri) |
 | **High Volume** | Media, AdTech, Gaming Streaming | Custom | Above the per-resource allowance | AWS Org Fleet | **Quoted per customer** | Committed volume agreed on the quote |
 
@@ -103,13 +103,14 @@ The following table details feature availability and runtime verification mechan
 - **Core Access Log Streaming**: Full support for raw and gzip-compressed Application Load Balancer (ALB), Network Load Balancer (NLB), CloudFront Standard, and AWS WAF JSON logs.
 - **OTLP/HTTP Forwarding**: Standard HTTP batch exporter with exponential backoff and retry.
 - **Fair-Use Limits**: Non-production instances enforce batch density and container cumulative volume fair-use ceilings to prevent unmonetized production usage.
-- **Free Production Tier**: Production workloads run without a license key when they stay within **1 AWS account** (log sources must match the processor's own account), **up to 3 active monitored resources** (counted across Lambda containers via the CloudWatch registry), and the free feature set (ALB, NLB, CloudFront gzip, WAF, OTLP/HTTP). Invocations report `divmora.license.status=free_production`.
-  - Exceeding the resource, account or feature limits reports `unlicensed_production`; under the default `auto`/`strict` mode the batch is rejected (discarded or sent to the DLQ per `DIVMORA_LICENSE_FAILURE_ACTION`), under `warn` it continues with warnings.
-  - The **30 GB/month** volume allowance is soft: exceeding it only logs a rate-limited fair-use warning and never drops logs.
+- **Free Production Tier**: Production workloads run without a license key when they stay within **1 AWS account** (log sources must match the processor's own account), **up to 3 active monitored resources** (counted across all Lambda containers and regions through a CloudWatch registry kept in `us-east-1`, or the equivalent region in China/GovCloud partitions), and the free feature set (ALB, NLB, CloudFront gzip, WAF, OTLP/HTTP). Invocations report `divmora.license.status=free_production`.
+  - Exceeding the resource, account or feature limits reports `unlicensed_production`; the batch is rejected (discarded or sent to the DLQ per `DIVMORA_LICENSE_FAILURE_ACTION`) in every enforcement mode: `DIVMORA_LICENSE_MODE=warn` does not apply without a license key.
+  - The **30 GB/month** volume allowance is soft: exceeding it only logs a rate-limited fair-use warning and never drops logs. The month-to-date volume is read hourly from the `BytesProcessed` metric in the central metrics region, so it covers every region and container in the account.
   - Preflight (before S3 download) always admits production without a key; the limits are enforced post-parse.
+  - The free-tier registry needs outbound access to CloudWatch in `us-east-1`. Lambdas in a VPC without internet or NAT access cannot reach it; the count then falls back to what the current container has seen, and a warning is logged.
 
 ### 4.2 Pro Plan Capabilities
-- **Monitored Resource Scope**: Authorized for commercial production execution for the number of monitored resources licensed (₹1,000 per resource per month or ₹10,000 per resource per year) across up to 3 AWS accounts listed in the key, with a 400 GB per resource per month fair-use allowance.
+- **Monitored Resource Scope**: Authorized for commercial production execution for the number of monitored resources licensed (₹1,000 per resource per month or ₹10,000 per resource per year) across up to 3 source AWS accounts (where the monitored resources live) listed in the key, plus up to 2 processor accounts where the Lambda runs (e.g. a central monitoring account), which are not counted, with a 400 GB per resource per month fair-use allowance.
 - **Support**: next-business-day email support.
 - **Standard Ingestion Engines**: Production-grade parsing and OTLP transformation of ALB, NLB, CloudFront (Gzip), and AWS WAF logs.
 - **Secrets Manager Integration**: Securely resolves collector credentials via AWS Secrets Manager.
@@ -164,6 +165,7 @@ Commercial Ed25519 tokens incorporate resource quota definitions directly into t
   },
   "scope": {
     "accounts": ["123456789012", "234567890123", "345678901234"],
+    "custom": { "processor_accounts": ["999900001111"] },
     "resources": [
       "arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/*",
       "arn:aws:elasticloadbalancing:us-east-1:234567890123:loadbalancer/app/api-*",
@@ -181,7 +183,11 @@ Commercial Ed25519 tokens incorporate resource quota definitions directly into t
   - Exact ARN or short ID matches (`arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/api/50dc6c495c0c9188` or `EDFDVBD632BHFR5`).
   - Hierarchical wildcard glob patterns (`*` and `?`), crossing `/` and `:` delimiters (e.g. `arn:aws:elasticloadbalancing:*:*:loadbalancer/app/prod-*`).
   - Suffix matching against short load balancer IDs (e.g. matching `app/prod-api/123` against full ARN).
-- `claims.Limits.MaxAccounts` (`int`): Maximum count of AWS accounts authorized under the license pack.
+- `claims.Scope.Accounts` (`[]string`): **Source** AWS accounts whose logs may be processed (where the ALBs, CloudFront distributions and WAF web ACLs live). Empty means any account (Enterprise).
+- `claims.Scope.Custom["processor_accounts"]` (`[]string`): AWS accounts the processor (Lambda) may run in, typically a central monitoring or logging account. They are not counted against `MaxAccounts`, and logs from the processor's own account are allowed. When omitted, the processor must run in one of the source accounts.
+  - A mismatch reports `account_mismatch` with the account to add, e.g. `add '742884460764' to the license's processor accounts`.
+- `claims.Limits.MaxAccounts` (`int`): Maximum number of distinct source AWS accounts (processor accounts excluded), tracked per container; exceeding it reports `account_quota_exceeded`. `0` means unlimited.
+- Plan `trial`: time-limited evaluation key with the full Enterprise feature set.
 
 ### 5.4 In-Container Runtime Tracking & Enforcement
 

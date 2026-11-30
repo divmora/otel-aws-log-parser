@@ -241,7 +241,7 @@ Parameters:
     Description: >
       Enforcement mode: 'auto' (default: strictly terminates unlicensed production workloads, while warning in non-production);
       'strict' terminates processing if the workload exceeds the free production tier without a license, or the license is expired or its resource quota is breached;
-      'warn' logs compliance notices and emits CloudWatch EMF metrics without blocking.
+      'warn' logs compliance notices and emits CloudWatch EMF metrics without blocking (licensed workloads only; without a key the free production tier is always enforced).
 
   DivmoraLicenseFailureAction:
     Type: String

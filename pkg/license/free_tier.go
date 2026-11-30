@@ -46,8 +46,8 @@ var FreeProdFeatures = []string{
 // workload stays inside the free production tier: one AWS account, up to
 // FreeProdMaxResources monitored resources and the FreeProdFeatures set.
 // The monthly volume ceiling is soft: exceeding it flags ThroughputExceeded and logs a
-// rate-limited warning without blocking. Any other breach needs a commercial license
-// and is reported as "unlicensed_production" (blocking in strict mode).
+// rate-limited warning without blocking. Any other breach needs a commercial license,
+// is reported as "unlicensed_production" and blocks in every enforcement mode.
 func evaluateFreeProductionTier(opts EnforcementOptions, env, callerAccount, mode string, evalTime time.Time) (*ValidationStatus, error) {
 	var violations []string
 
@@ -98,10 +98,15 @@ func evaluateFreeProductionTier(opts EnforcementOptions, env, callerAccount, mod
 			}
 		}
 		activeResources = count
-	} else if opts.ResourceTracker != nil {
-		activeResources = opts.ResourceTracker.Count()
-	} else {
-		activeResources = len(opts.SourceResourceARNs)
+	}
+	// Never count fewer than this container has seen itself, so an unreachable
+	// registry (e.g. no route to CloudWatch in the registry region) does not lift the limit.
+	localResources := len(opts.SourceResourceARNs)
+	if opts.ResourceTracker != nil {
+		localResources = opts.ResourceTracker.Count()
+	}
+	if localResources > activeResources {
+		activeResources = localResources
 	}
 	if activeResources > FreeProdMaxResources {
 		violations = append(violations, fmt.Sprintf("active monitored resources (%d) exceed the free production limit (%d)", activeResources, FreeProdMaxResources))
@@ -122,10 +127,12 @@ func evaluateFreeProductionTier(opts EnforcementOptions, env, callerAccount, mod
 			QuotaExceeded: activeResources > FreeProdMaxResources,
 			Message:       msg,
 		}
-		if mode == "strict" {
-			return status, fmt.Errorf("%s: %w", msg, ErrCommercialLicenseRequired)
+		// Warn mode cannot be used to run beyond the free tier without a key: it only
+		// relaxes enforcement for workloads that hold a license (e.g. during renewal).
+		if mode != "strict" {
+			slog.Warn("DIVMORA_LICENSE_MODE=warn does not apply without a license key; enforcing the free production tier", "mode", mode)
 		}
-		return status, nil
+		return status, fmt.Errorf("%s: %w", msg, ErrCommercialLicenseRequired)
 	}
 
 	status := &ValidationStatus{
