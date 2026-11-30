@@ -87,7 +87,7 @@ The Lambda handler is configured entirely via environment variables:
 | `DIVMORA_LICENSE_MODE` | Enforcement mode: `auto` (strict for prod, warn for non-prod), `strict`, or `warn` | `auto` |
 | `DIVMORA_LICENSE_FAILURE_ACTION` | SQS behavior on strict license failure (`discard` to stop retry loops, or `dlq`) | `discard` |
 | `ENRICH_USER_AGENT` | Enable OpenTelemetry semantic User-Agent string parsing and enrichment (`true`/`false`) | `false` |
-| `USE_DUALSTACK_ENDPOINT` | Use dual-stack (IPv4 + IPv6) endpoints for Amazon S3 and Amazon CloudWatch, falling back to the standard endpoint where dual-stack is unavailable (`true`/`false`). The SDK's `AWS_USE_DUALSTACK_ENDPOINT` is also honoured | `false` |
+| `USE_DUALSTACK_ENDPOINT` | Use dual-stack (IPv4 + IPv6) endpoints for Amazon S3 and Amazon CloudWatch, falling back to the standard endpoint where dual-stack is unavailable (`true`/`false`). The SDK's `AWS_USE_DUALSTACK_ENDPOINT` is also honoured. The CloudFormation template sets this automatically when the VPC subnets are dual-stack | `false` |
 
 ---
 
