@@ -393,6 +393,14 @@ Resources:
   DeadLetterQueue:
     Type: AWS::SQS::Queue
     Properties:
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - !If
+          - HasProjectName
+          - Key: Project
+            Value: !Ref ProjectName
+          - !Ref AWS::NoValue
       QueueName: !If
         - HasProjectName
         - !Sub otel-aws-log-processor-dlq-${ProjectName}-${EnvironmentName}
@@ -406,6 +414,14 @@ Resources:
   IngestionQueue:
     Type: AWS::SQS::Queue
     Properties:
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - !If
+          - HasProjectName
+          - Key: Project
+            Value: !Ref ProjectName
+          - !Ref AWS::NoValue
       QueueName: !If
         - HasProjectName
         - !Sub otel-aws-log-processor-queue-${ProjectName}-${EnvironmentName}
@@ -474,6 +490,14 @@ Resources:
   LambdaLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - !If
+          - HasProjectName
+          - Key: Project
+            Value: !Ref ProjectName
+          - !Ref AWS::NoValue
       LogGroupName: !If
         - HasProjectName
         - !Sub /aws/lambda/otel-aws-log-processor-${ProjectName}-${EnvironmentName}
@@ -486,6 +510,14 @@ Resources:
   LambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - !If
+          - HasProjectName
+          - Key: Project
+            Value: !Ref ProjectName
+          - !Ref AWS::NoValue
       RoleName: !If
         - HasProjectName
         - !Sub otel-aws-log-processor-role-${ProjectName}-${EnvironmentName}
@@ -600,6 +632,14 @@ Resources:
     Type: AWS::IAM::Role
     Condition: DetectVpcIpv6
     Properties:
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - !If
+          - HasProjectName
+          - Key: Project
+            Value: !Ref ProjectName
+          - !Ref AWS::NoValue
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -622,6 +662,14 @@ Resources:
     Type: AWS::Lambda::Function
     Condition: DetectVpcIpv6
     Properties:
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - !If
+          - HasProjectName
+          - Key: Project
+            Value: !Ref ProjectName
+          - !Ref AWS::NoValue
       Description: Checks whether the Lambda VPC subnets are dual-stack (deploy-time only).
       Runtime: python3.13
       Architectures:
@@ -671,6 +719,14 @@ Resources:
     Type: AWS::Lambda::Function
     DependsOn: LambdaLogGroup
     Properties:
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - !If
+          - HasProjectName
+          - Key: Project
+            Value: !Ref ProjectName
+          - !Ref AWS::NoValue
       FunctionName: !If
         - HasProjectName
         - !Sub otel-aws-log-processor-${ProjectName}-${EnvironmentName}
@@ -734,6 +790,14 @@ Resources:
   LambdaEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - !If
+          - HasProjectName
+          - Key: Project
+            Value: !Ref ProjectName
+          - !Ref AWS::NoValue
       EventSourceArn: !GetAtt IngestionQueue.Arn
       FunctionName: !Ref LambdaFunction
       Enabled: true
@@ -750,6 +814,14 @@ Resources:
   DeadLetterQueueAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - !If
+          - HasProjectName
+          - Key: Project
+            Value: !Ref ProjectName
+          - !Ref AWS::NoValue
       AlarmName: !If
         - HasProjectName
         - !Sub otel-aws-log-processor-dlq-messages-${ProjectName}-${EnvironmentName}
@@ -781,6 +853,14 @@ Resources:
   LambdaErrorAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - !If
+          - HasProjectName
+          - Key: Project
+            Value: !Ref ProjectName
+          - !Ref AWS::NoValue
       AlarmName: !If
         - HasProjectName
         - !Sub otel-aws-log-processor-errors-${ProjectName}-${EnvironmentName}
@@ -812,6 +892,14 @@ Resources:
   LicenseViolationAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - !If
+          - HasProjectName
+          - Key: Project
+            Value: !Ref ProjectName
+          - !Ref AWS::NoValue
       AlarmName: !If
         - HasProjectName
         - !Sub otel-aws-log-processor-license-violations-${ProjectName}-${EnvironmentName}
