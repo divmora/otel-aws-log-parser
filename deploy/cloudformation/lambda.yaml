@@ -224,7 +224,7 @@ Parameters:
     NoEcho: true
     Default: ""
     Description: >
-      DIVMORA commercial license token. Free for non-production environments (dev, staging, test).
+      DIVMORA commercial license token. Free for non-production environments (dev, staging, test) and for production within the free tier (1 AWS account, up to 3 monitored resources, 30 GB/month).
 
   DivmoraLicenseKeySecretArn:
     Type: String
@@ -240,7 +240,7 @@ Parameters:
       - warn
     Description: >
       Enforcement mode: 'auto' (default: strictly terminates unlicensed production workloads, while warning in non-production);
-      'strict' terminates processing if commercial license is missing, expired, or resource quota is breached;
+      'strict' terminates processing if the workload exceeds the free production tier without a license, or the license is expired or its resource quota is breached;
       'warn' logs compliance notices and emits CloudWatch EMF metrics without blocking.
 
   DivmoraLicenseFailureAction:

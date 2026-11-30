@@ -28,6 +28,9 @@ func signTestHandlerToken(claims *license.Claims, privKey ed25519.PrivateKey) st
 	return fmt.Sprintf("DIV1.%s.%s", pB64, sB64)
 }
 
+// invalidHandlerLicenseKey fails signature verification, producing a deterministic license error.
+const invalidHandlerLicenseKey = "DIV1.aW52YWxpZA.aW52YWxpZA"
+
 func TestHandlerLicensingModes(t *testing.T) {
 	ctx := context.Background()
 
@@ -48,11 +51,27 @@ func TestHandlerLicensingModes(t *testing.T) {
 		}
 	})
 
-	// 2. Test Production Strict Mode without License (Default Discard Action - Suppresses SQS Retry Loop)
-	t.Run("ProductionStrictWithoutLicense_DiscardRetrySuppression", func(t *testing.T) {
+	// 1b. Production without a license key is admitted under the free production tier
+	t.Run("ProductionStrictWithoutLicense_FreeProductionTier", func(t *testing.T) {
 		t.Setenv("ENVIRONMENT", "production")
 		t.Setenv("DIVMORA_LICENSE_MODE", "strict")
 		t.Setenv("DIVMORA_LICENSE_KEY", "")
+		t.Setenv("DIVMORA_LICENSE_FAILURE_ACTION", "dlq")
+
+		resp, err := handler(ctx, events.SQSEvent{Records: []events.SQSMessage{}})
+		if err != nil {
+			t.Fatalf("unexpected error under the free production tier: %v", err)
+		}
+		if len(resp.BatchItemFailures) != 0 {
+			t.Errorf("expected 0 failures under the free production tier, got %d", len(resp.BatchItemFailures))
+		}
+	})
+
+	// 2. Test Production Strict Mode with an invalid license (Default Discard Action - Suppresses SQS Retry Loop)
+	t.Run("ProductionStrictInvalidLicense_DiscardRetrySuppression", func(t *testing.T) {
+		t.Setenv("ENVIRONMENT", "production")
+		t.Setenv("DIVMORA_LICENSE_MODE", "strict")
+		t.Setenv("DIVMORA_LICENSE_KEY", invalidHandlerLicenseKey)
 		t.Setenv("DIVMORA_LICENSE_FAILURE_ACTION", "discard")
 
 		sqsEvent := events.SQSEvent{
@@ -72,10 +91,10 @@ func TestHandlerLicensingModes(t *testing.T) {
 	})
 
 	// 2b. Test Production Strict Mode without License with DLQ Action
-	t.Run("ProductionStrictWithoutLicense_DLQAction", func(t *testing.T) {
+	t.Run("ProductionStrictInvalidLicense_DLQAction", func(t *testing.T) {
 		t.Setenv("ENVIRONMENT", "production")
 		t.Setenv("DIVMORA_LICENSE_MODE", "strict")
-		t.Setenv("DIVMORA_LICENSE_KEY", "")
+		t.Setenv("DIVMORA_LICENSE_KEY", invalidHandlerLicenseKey)
 		t.Setenv("DIVMORA_LICENSE_FAILURE_ACTION", "dlq")
 
 		sqsEvent := events.SQSEvent{
@@ -403,7 +422,7 @@ func TestHandlerLicensingModes(t *testing.T) {
 	t.Run("MultiBucketBatchProductionDetection", func(t *testing.T) {
 		t.Setenv("ENVIRONMENT", "development")
 		t.Setenv("DIVMORA_LICENSE_MODE", "auto")
-		t.Setenv("DIVMORA_LICENSE_KEY", "")
+		t.Setenv("DIVMORA_LICENSE_KEY", invalidHandlerLicenseKey)
 		t.Setenv("DIVMORA_LICENSE_FAILURE_ACTION", "dlq")
 
 		// First message is from dev-logs-bucket, second message is from prod-alb-logs
@@ -421,7 +440,8 @@ func TestHandlerLicensingModes(t *testing.T) {
 		if err != nil {
 			t.Fatalf("expected nil error (retry suppression), got: %v", err)
 		}
-		// Since prod bucket is present in the batch, auto mode escalates to strict and preflight fails.
+		// Since prod bucket is present in the batch, auto mode escalates to strict, so the invalid
+		// key fails preflight instead of falling back to the free non-production grant.
 		// Under DLQ failure action, all messages in the failing preflight batch must be flagged for DLQ.
 		if len(resp.BatchItemFailures) != 2 {
 			t.Fatalf("expected 2 batch item failures for multi-bucket prod detection, got %d", len(resp.BatchItemFailures))

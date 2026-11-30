@@ -82,7 +82,7 @@ The Lambda handler is configured entirely via environment variables:
 | `LOG_LEVEL` | Application logging level (`DEBUG`, `INFO`, `WARN`, `ERROR`) | `INFO` |
 | `ENVIRONMENT` | Environment name (`development`, `staging`, `production`, etc.) | `production` |
 | `PROJECT_NAME` | Project identifier for project-scoped licenses and multi-tenant isolation | `""` |
-| `DIVMORA_LICENSE_KEY` | Commercial Ed25519 license token (required for production) | `""` |
+| `DIVMORA_LICENSE_KEY` | Commercial Ed25519 license token (required for production beyond the free tier) | `""` |
 | `DIVMORA_LICENSE_FILE` | Path to commercial license key file | `""` |
 | `DIVMORA_LICENSE_MODE` | Enforcement mode: `auto` (strict for prod, warn for non-prod), `strict`, or `warn` | `auto` |
 | `DIVMORA_LICENSE_FAILURE_ACTION` | SQS behavior on strict license failure (`discard` to stop retry loops, or `dlq`) | `discard` |
@@ -233,7 +233,7 @@ make docs-serve
 We welcome contributions from the community! Please review our community documents:
 
 - **[Contributing Guide](CONTRIBUTING.md)**: Guidelines for local setup, pull requests, and conventional commits.
-- **[Subscription Plans & Feature Matrix](docs/plans.md)**: Breakdown of Community (Free Non-Prod), Pro, and Enterprise tiers and feature entitlements.
+- **[Subscription Plans & Feature Matrix](docs/plans.md)**: Breakdown of Community (free non-prod + free production tier), Pro, and Enterprise tiers and feature entitlements.
 - **[Code of Conduct](https://github.com/divmora/.github/blob/main/CODE_OF_CONDUCT.md)**: Community standards and expectations.
 - **[Security Policy](SECURITY.md)**: Vulnerability disclosure guidelines and SLA.
 
@@ -244,8 +244,9 @@ We welcome contributions from the community! Please review our community documen
 This project is licensed under the **Business Source License 1.1 (BSL 1.1)** - see the [LICENSE](LICENSE) file for details.
 
 - **Non-Production Use**: 100% free of charge for local development, staging, QA, testing, CI/CD automated validation, and proof-of-concept evaluation. Simply set `ENVIRONMENT=development` or `staging`.
-- **Change Date Conversion**: Automatically converts to the permissive **Apache License, Version 2.0** exactly three (3) years after each release.
-- **Production Deployments**: Production use requires a valid commercial license (EULA) from DIVMORA Technologies. See **[docs/plans.md](docs/plans.md)** for detailed subscription plans and the feature entitlement matrix.
+- **Free Production Tier**: Production use is free, with no license key, within **1 AWS account** (logs from the same account the processor runs in), **up to 3 monitored resources** (ALBs, NLBs, CloudFront distributions, WAF web ACLs), and **30 GB/month** of uncompressed logs (~1 GB/day, fair use). Covers the ALB, NLB, CloudFront (gzip) and WAF parsers over OTLP/HTTP.
+- **Commercial License**: Production use beyond the free tier (more resources, multiple accounts, CloudFront Parquet, User-Agent enrichment and other paid features) requires a commercial license (EULA) from DIVMORA Technologies. See **[docs/plans.md](docs/plans.md)** for plans and the feature entitlement matrix.
+- **Change Date Conversion**: Each release converts to the permissive **Apache License, Version 2.0** three (3) years after its release.
 
 ### Supplying a Commercial License
 
@@ -273,8 +274,11 @@ Commercial licenses decouple charging units from raw AWS account counts, using *
 
 | Mode | Behavior |
 | :--- | :--- |
-| `DIVMORA_LICENSE_MODE=warn` *(Default)* | Emits structured warnings and stamps `divmora.license.status=unlicensed_production_alert` in OTel telemetry and CloudWatch EMF without dropping logs or disrupting production pipelines. |
-| `DIVMORA_LICENSE_MODE=strict` | Strictly enforces licensing compliance, rejecting invocations if unverified or expired past the 14-day grace period. |
+| `DIVMORA_LICENSE_MODE=auto` *(Default)* | `strict` in production (or when production indicators are detected), `warn` in non-production. |
+| `DIVMORA_LICENSE_MODE=warn` | Emits structured warnings and stamps `divmora.license.status=unlicensed_production` in OTel telemetry and CloudWatch EMF without dropping logs or disrupting production pipelines. |
+| `DIVMORA_LICENSE_MODE=strict` | Strictly enforces licensing compliance, rejecting invocations that exceed the free production tier without a valid license, or whose license is unverified or expired past the 14-day grace period. |
+
+Within the free production tier, invocations report `divmora.license.status=free_production`. Exceeding the 30 GB/month allowance never blocks: it only emits a rate-limited fair-use warning.
 
 #### Serverless SQS Retry Loop Prevention
 
