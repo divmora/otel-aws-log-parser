@@ -22,6 +22,7 @@ Metadata:
           - LogLevel
           - LogRetentionInDays
           - EnrichUserAgent
+          - UseDualStackEndpoint
       - Label:
           default: "OpenTelemetry Exporter Configuration"
         Parameters:
@@ -64,6 +65,7 @@ Metadata:
         Parameters:
           - VpcSubnetIds
           - VpcSecurityGroupIds
+          - VpcIpv6AllowedForDualStack
 
 # ==============================================================================
 # Parameters
@@ -146,6 +148,19 @@ Parameters:
     Description: >
       Enable OpenTelemetry semantic User-Agent string parsing and enrichment ('true' or 'false').
       Extracts browser, operating system, and device attributes into OpenTelemetry log records.
+
+  UseDualStackEndpoint:
+    Type: String
+    Default: "auto"
+    AllowedValues:
+      - "auto"
+      - "true"
+      - "false"
+    Description: >
+      Use dual-stack (IPv4 + IPv6) endpoints for Amazon S3 and Amazon CloudWatch ('auto', 'true' or 'false').
+      'auto' (default) enables them when the Lambda ENIs get IPv6 (see VpcIpv6AllowedForDualStack)
+      and leaves them off otherwise. Falls back to the standard endpoint for requests where
+      dual-stack is not available.
 
   OtlpLogsEndpoint:
     Type: String
@@ -331,12 +346,29 @@ Parameters:
     Default: ""
     Description: Optional comma-separated list of Security Group IDs for Lambda VPC attachment.
 
+  VpcIpv6AllowedForDualStack:
+    Type: String
+    Default: "auto"
+    AllowedValues:
+      - "auto"
+      - "true"
+      - "false"
+    Description: >
+      Give the Lambda network interfaces (ENIs) an IPv6 address in dual-stack subnets ('auto', 'true' or 'false').
+      Only applies when VpcSubnetIds is set. 'auto' (default) checks the subnets at deploy time and
+      enables IPv6 only if every subnet has an IPv6 CIDR block. 'true' requires every subnet to have one.
+      The security groups must allow IPv6 egress for IPv6 traffic to flow.
+
 # ==============================================================================
 # Conditions
 # ==============================================================================
 Conditions:
   HasProjectName: !Not [!Equals [!Ref ProjectName, ""]]
   HasVpc: !Not [!Equals [!Join ["", !Ref VpcSubnetIds], ""]]
+  IsVpcIpv6Auto: !Equals [!Ref VpcIpv6AllowedForDualStack, "auto"]
+  DetectVpcIpv6: !And [!Condition HasVpc, !Condition IsVpcIpv6Auto]
+  ForceVpcIpv6: !And [!Condition HasVpc, !Equals [!Ref VpcIpv6AllowedForDualStack, "true"]]
+  IsDualStackAuto: !Equals [!Ref UseDualStackEndpoint, "auto"]
   HasBasicAuthSecret: !Not [!Equals [!Ref BasicAuthPasswordSecretArn, ""]]
   HasOtlpHeadersSecret: !Not [!Equals [!Ref OtlpHeadersSecretArn, ""]]
   HasLicenseSecret: !Not [!Equals [!Ref DivmoraLicenseKeySecretArn, ""]]
@@ -561,6 +593,78 @@ Resources:
                 Resource: "*"
 
   # ----------------------------------------------------------------------------
+  # VPC IPv6 detection (only when VpcIpv6AllowedForDualStack is 'auto')
+  # Reports 'true' when every VpcSubnetIds subnet has an associated IPv6 CIDR.
+  # ----------------------------------------------------------------------------
+  VpcIpv6DetectionRole:
+    Type: AWS::IAM::Role
+    Condition: DetectVpcIpv6
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: DescribeSubnets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ec2:DescribeSubnets
+                Resource: "*"
+
+  VpcIpv6DetectionFunction:
+    Type: AWS::Lambda::Function
+    Condition: DetectVpcIpv6
+    Properties:
+      Description: Checks whether the Lambda VPC subnets are dual-stack (deploy-time only).
+      Runtime: python3.13
+      Architectures:
+        - arm64
+      Handler: index.handler
+      Timeout: 30
+      MemorySize: 128
+      Role: !GetAtt VpcIpv6DetectionRole.Arn
+      Code:
+        ZipFile: |
+          import boto3
+          import cfnresponse
+
+
+          def handler(event, context):
+              result = "false"
+              reason = "Not every subnet has an IPv6 CIDR"
+              try:
+                  if event["RequestType"] != "Delete":
+                      subnet_ids = [s for s in event["ResourceProperties"].get("SubnetIds", []) if s]
+                      subnets = boto3.client("ec2").describe_subnets(SubnetIds=subnet_ids)["Subnets"]
+                      dual_stack = [
+                          any(a.get("Ipv6CidrBlockState", {}).get("State") == "associated"
+                              for a in s.get("Ipv6CidrBlockAssociationSet", []))
+                          for s in subnets
+                      ]
+                      if subnets and all(dual_stack):
+                          result, reason = "true", "All subnets have an IPv6 CIDR"
+                  cfnresponse.send(event, context, cfnresponse.SUCCESS,
+                                   {"Ipv6AllowedForDualStack": result}, reason=reason)
+              except Exception as exc:  # fall back to IPv4 rather than block the deployment
+                  cfnresponse.send(event, context, cfnresponse.SUCCESS,
+                                   {"Ipv6AllowedForDualStack": "false"},
+                                   reason=f"IPv6 detection failed, using IPv4: {exc}")
+
+  VpcIpv6Detection:
+    Type: Custom::VpcIpv6Detection
+    Condition: DetectVpcIpv6
+    Properties:
+      ServiceToken: !GetAtt VpcIpv6DetectionFunction.Arn
+      SubnetIds: !Ref VpcSubnetIds
+
+  # ----------------------------------------------------------------------------
   # AWS Lambda Function (OCI Custom Container Runtime)
   # ----------------------------------------------------------------------------
   LambdaFunction:
@@ -607,10 +711,21 @@ Resources:
           DIVMORA_CRL_URL: !Ref DivmoraCrlUrl
           DIVMORA_RELEASE_SIGNATURE: !Ref DivmoraReleaseSignature
           ENRICH_USER_AGENT: !Ref EnrichUserAgent
+          USE_DUALSTACK_ENDPOINT: !If
+            - IsDualStackAuto
+            - !If
+              - DetectVpcIpv6
+              - !GetAtt VpcIpv6Detection.Ipv6AllowedForDualStack
+              - !If [ForceVpcIpv6, "true", "false"]
+            - !Ref UseDualStackEndpoint
       VpcConfig: !If
         - HasVpc
         - SubnetIds: !Ref VpcSubnetIds
           SecurityGroupIds: !Ref VpcSecurityGroupIds
+          Ipv6AllowedForDualStack: !If
+            - DetectVpcIpv6
+            - !GetAtt VpcIpv6Detection.Ipv6AllowedForDualStack
+            - !If [ForceVpcIpv6, true, false]
         - !Ref "AWS::NoValue"
 
   # ----------------------------------------------------------------------------

@@ -25,6 +25,7 @@ otel-aws-log-processor/
 ├── deploy/
 │   └── cloudformation/           # Production AWS CloudFormation templates (Lambda, SQS, DLQ, IAM, alarms)
 ├── pkg/
+│   ├── awsendpoint/              # Dual-stack S3/CloudWatch endpoint resolution with IPv4 fallback
 │   ├── events/                   # S3 and EventBridge SQS message parsing
 │   ├── license/                  # BSL 1.1 license enforcement, preflight checks, CloudWatch distributed registry, CRL sync
 │   ├── model/                    # OpenTelemetry JSON data models
@@ -139,6 +140,7 @@ The Lambda handler is configured via environment variables:
 | `DIVMORA_CRL_FILE` | Path to offline `.divcrl` file | `""` |
 | `DIVMORA_CRL_URL` | Remote HTTPS endpoint for dynamic CRL polling with disk caching | `""` |
 | `ENRICH_USER_AGENT` | Enable OpenTelemetry semantic User-Agent string parsing and enrichment (`true`/`false`) | `false` |
+| `USE_DUALSTACK_ENDPOINT` | Use dual-stack (IPv4 + IPv6) endpoints for Amazon S3 and Amazon CloudWatch, falling back to the standard endpoint where dual-stack is unavailable (`true`/`false`). The SDK's `AWS_USE_DUALSTACK_ENDPOINT` is also honoured. The CloudFormation template sets this automatically when the VPC subnets are dual-stack | `false` |
 
 ---
 

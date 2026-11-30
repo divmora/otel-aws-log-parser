@@ -1421,6 +1421,12 @@ otlp_config:
                 <td class="px-4 py-3 text-emerald-400">boolean</td>
                 <td class="px-4 py-3 text-slate-300 font-sans">Enables zero-dependency OpenTelemetry semantic User-Agent parsing into structured client, browser, OS, and device attributes.</td>
               </tr>
+              <tr>
+                <td class="px-4 py-3 text-brand-400 font-semibold">USE_DUALSTACK_ENDPOINT</td>
+                <td class="px-4 py-3 text-slate-400">false</td>
+                <td class="px-4 py-3 text-emerald-400">boolean</td>
+                <td class="px-4 py-3 text-slate-300 font-sans">Uses dual-stack (IPv4 + IPv6) endpoints for Amazon S3 and Amazon CloudWatch, falling back to the standard endpoint wherever dual-stack is unavailable. The SDK's AWS_USE_DUALSTACK_ENDPOINT is also honoured. The CloudFormation template sets it automatically when the VPC subnets are dual-stack.</td>
+              </tr>
             </tbody>
           </table>
         </div>

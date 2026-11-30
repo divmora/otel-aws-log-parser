@@ -219,6 +219,8 @@ In each external source account:
 | `Architecture` | String | `arm64` | `arm64` (AWS Graviton) or `x86_64`. |
 | `MemorySize` | Number | `512` | Memory allocated to Lambda in MB. |
 | `Timeout` | Number | `120` | Lambda execution timeout in seconds. |
+| `EnrichUserAgent` | String | `false` | Enable OpenTelemetry semantic User-Agent parsing and enrichment. |
+| `UseDualStackEndpoint` | String | `auto` | Use dual-stack (IPv4 + IPv6) endpoints for S3 and CloudWatch. `auto` enables them when the Lambda ENIs get IPv6 (see `VpcIpv6AllowedForDualStack`); `true` / `false` force it. Falls back to the standard endpoint where dual-stack is unavailable. |
 | `OtlpLogsEndpoint` | String | `http://...` | Outbound HTTP endpoint for OTLP logs. |
 | `BasicAuthUsername` | String | `""` | Optional HTTP basic auth username. |
 | `BasicAuthPasswordSecretArn` | String | `""` | Optional Secrets Manager secret ARN for OTLP basic auth password. |
@@ -237,6 +239,7 @@ In each external source account:
 | `AlarmNotificationTopicArn` | String | `""` | Optional Amazon SNS Topic ARN to receive alert notifications when CloudWatch alarms breach or recover. |
 | `VpcSubnetIds` | CommaDelimitedList | `""` | Optional VPC subnets if collector is private. |
 | `VpcSecurityGroupIds` | CommaDelimitedList | `""` | Optional Security Group IDs for Lambda VPC attachment. |
+| `VpcIpv6AllowedForDualStack` | String | `auto` | Give the Lambda ENIs an IPv6 address (`Ipv6AllowedForDualStack`). `auto` checks the subnets at deploy time (small custom resource calling `ec2:DescribeSubnets`) and enables IPv6 only if every subnet has an IPv6 CIDR block; `true` requires it; `false` disables it. Security groups must allow IPv6 egress. |
 
 ---
 
