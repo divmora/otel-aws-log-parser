@@ -1,6 +1,6 @@
 module github.com/divmora/otel-aws-log-processor
 
-go 1.26.4
+go 1.27.4
 
 require (
 	github.com/aws/aws-lambda-go v1.55.1

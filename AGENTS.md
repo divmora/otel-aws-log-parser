@@ -73,7 +73,7 @@ otel-aws-log-processor/
 ## 🛠️ Development & Tooling Commands
 
 ### Prerequisites
-- Go 1.26+
+- Go 1.27+
 - Make
 
 ### Common Make Commands
