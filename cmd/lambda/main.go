@@ -11,7 +11,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatch"
-	"github.com/aws/aws-sdk-go-v2/service/s3"
 
 	"github.com/divmora/otel-aws-log-processor/pkg/awsendpoint"
 	eventsPkg "github.com/divmora/otel-aws-log-processor/pkg/events"
@@ -27,7 +26,7 @@ import (
 )
 
 var (
-	s3Client        *s3.Client
+	s3Clients       *s3ClientResolver
 	awsConfig       aws.Config
 	cwEndpointOpts  func(*cloudwatch.Options)
 	cwClients       = make(map[string]*cloudwatch.Client)
@@ -135,7 +134,9 @@ func init() {
 		logger.Error("Failed to load AWS SDK configuration", "error", err)
 	}
 	cwEndpointOpts = awsendpoint.CloudWatchOptions(logger)
-	s3Client = s3.NewFromConfig(awsConfig, awsendpoint.S3Options(logger))
+	// One S3 client per bucket region: the function may run in a different
+	// region from the log buckets it reads.
+	s3Clients = newS3ClientResolver(awsConfig, awsendpoint.S3Options(logger))
 	if useDualStack {
 		logger.Info("Dual-stack AWS endpoints enabled", "services", "s3,cloudwatch")
 	}
@@ -356,7 +357,10 @@ func handler(ctx context.Context, sqsEvent events.SQSEvent) (events.SQSEventResp
 				}
 
 				// Process logs
-				entries, err := proc.Process(ctx, logger, s3Client, bucket, key)
+				// Sign for the bucket's region: the Lambda may run in another region
+				// (cross-region log buckets fail otherwise).
+				bucketClient, _ := s3Clients.ClientFor(ctx, log, bucket, s3Record.AWSRegion)
+				entries, err := proc.Process(ctx, logger, bucketClient, bucket, key)
 				if err != nil {
 					log.Error("Error processing S3 object", "error", err)
 					msgFailed = true
