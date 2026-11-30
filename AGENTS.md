@@ -132,7 +132,7 @@ The Lambda handler is configured via environment variables:
 | `LOG_LEVEL` | Application logging level (`DEBUG`, `INFO`, `WARN`, `ERROR`) | `INFO` |
 | `ENVIRONMENT` | Deployment environment tier (`development`, `staging`, `production`) | `production` |
 | `PROJECT_NAME` | Project identifier for project-scoped licenses and multi-tenant isolation | `""` |
-| `DIVMORA_LICENSE_KEY` | Commercial Ed25519 license token (required for production) | `""` |
+| `DIVMORA_LICENSE_KEY` | Commercial Ed25519 license token (required for production beyond the free tier) | `""` |
 | `DIVMORA_LICENSE_FILE` | Path to commercial license key file | `""` |
 | `DIVMORA_LICENSE_MODE` | Enforcement mode: `auto` (strict for prod, warn for non-prod), `strict`, or `warn` | `auto` |
 | `DIVMORA_LICENSE_FAILURE_ACTION` | SQS behavior on strict license failure: `discard` (stop retry loop) or `dlq` | `discard` |

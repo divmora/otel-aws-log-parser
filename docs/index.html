@@ -1689,7 +1689,7 @@ otlp_config:
               <span class="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold">100% Free of Charge</span>
               <i class="fa-solid fa-laptop-code text-emerald-400 text-lg"></i>
             </div>
-            <h3 class="text-base font-bold text-white">Non-Production Environments</h3>
+            <h3 class="text-base font-bold text-white">Non-Production &amp; Free Production Tier</h3>
             <p class="text-xs text-slate-300 leading-relaxed">
               Permitted free of charge under the BSL 1.1 Additional Use Grant for local development, staging, QA, testing, CI/CD automated validation, and proof-of-concept evaluation. Simply set <code class="text-emerald-300 font-mono">ENVIRONMENT=staging</code> or <code class="text-emerald-300 font-mono">development</code>.
             </p>
@@ -1698,17 +1698,24 @@ otlp_config:
               <div>Single Batch Density: &le; 10,000 records</div>
               <div>Container Lifecycle: &le; 25,000 records</div>
             </div>
+            <div class="p-3 rounded-xl bg-dark-bg border border-dark-border text-xs text-slate-400 space-y-1">
+              <div class="text-slate-200 font-semibold font-mono">Free Production Tier (no key):</div>
+              <div>1 AWS account (same-account logs)</div>
+              <div>Up to 3 monitored resources</div>
+              <div>30 GB/month (~1 GB/day), fair use</div>
+              <div>ALB, NLB, CloudFront (gzip), WAF over OTLP/HTTP</div>
+            </div>
           </div>
 
           <!-- Production Commercial License Card -->
           <div class="p-5 rounded-2xl bg-dark-card border border-dark-border space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-2.5 py-1 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20 text-xs font-semibold">Commercial EULA Required</span>
+              <span class="px-2.5 py-1 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20 text-xs font-semibold">Beyond the Free Tier</span>
               <i class="fa-solid fa-building-shield text-brand-400 text-lg"></i>
             </div>
             <h3 class="text-base font-bold text-white">Production Deployments</h3>
             <p class="text-xs text-slate-300 leading-relaxed">
-              Operating in production AWS accounts requires a commercial license key (EULA) issued by DIVMORA Technologies. License tokens are cryptographically signed with Ed25519 and verified offline inside the Lambda runtime with sub-microsecond latency and zero external network calls.
+              Production use beyond the free tier (more resources, multiple AWS accounts, or paid features such as CloudFront Parquet) requires a commercial license key (EULA) issued by DIVMORA Technologies. License tokens are cryptographically signed with Ed25519 and verified offline inside the Lambda runtime with sub-microsecond latency and zero external network calls.
             </p>
             <div class="p-3 rounded-xl bg-dark-bg border border-dark-border text-xs text-slate-400 space-y-1">
               <div class="text-slate-200 font-semibold font-mono">Change Date Conversion:</div>
@@ -1730,15 +1737,15 @@ otlp_config:
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs">
             <div class="p-2.5 rounded-lg bg-dark-bg border border-dark-border">
               <span class="text-brand-400 font-mono font-semibold">Community</span>
-              <p class="text-[11px] text-slate-400">Up to 5 resources, 50 GB/mo throughput, $0/mo.</p>
+              <p class="text-[11px] text-slate-400">Free production: 1 account, up to 3 resources, 30 GB/mo. Non-prod: up to 10 resources.</p>
             </div>
             <div class="p-2.5 rounded-lg bg-dark-bg border border-dark-border">
-              <span class="text-brand-400 font-mono font-semibold">Pro Resource Pack</span>
-              <p class="text-[11px] text-slate-400">Up to 25 resources, 10 TB/mo throughput, 3 accounts, $50/res/mo.</p>
+              <span class="text-brand-400 font-mono font-semibold">Pro</span>
+              <p class="text-[11px] text-slate-400">&#8377;1,000/resource/mo or &#8377;10,000/resource/yr. Up to 3 accounts, 400 GB/resource/mo.</p>
             </div>
             <div class="p-2.5 rounded-lg bg-dark-bg border border-dark-border">
-              <span class="text-brand-400 font-mono font-semibold">Enterprise Fleet</span>
-              <p class="text-[11px] text-slate-400">50+ resources, 50 TB/mo throughput, 10+ accounts / AWS Org.</p>
+              <span class="text-brand-400 font-mono font-semibold">Enterprise</span>
+              <p class="text-[11px] text-slate-400">&#8377;2,000/resource/mo or &#8377;20,000/resource/yr. Any accounts / AWS Org, 1 TB/resource/mo, all features.</p>
             </div>
           </div>
         </div>

@@ -13,7 +13,7 @@ This document outlines the subscription plan architecture, feature entitlement m
 2. **Zero-Friction Guarantee for Non-Production**:
    When an execution is detected in a non-production environment, the processor automatically authorizes all log processing free of charge. No license key or remote call is needed.
 3. **High-Value Enterprise Monetization (Pro & Enterprise Plans)**:
-   Production commercial workloads require a signed license key. Standard single-account load balancer and WAF pipelines operate under predictable pricing (**Pro Plan**), while high-throughput column-oriented Parquet streaming, cross-account AWS Organization fleets, gRPC transports, mTLS, and GeoIP enrichment reside in the **Enterprise Plan**.
+   Production commercial workloads require a signed license key. Small workloads run free under the **Free Production Tier** (1 account, 3 monitored resources, 30 GB/month). Beyond that, load balancer and WAF pipelines across up to 3 accounts are licensed per monitored resource on the **Pro Plan**, while Parquet streaming, AWS Organization fleets, User-Agent enrichment and future modules reside in the **Enterprise Plan**.
 
 ---
 
@@ -21,27 +21,27 @@ This document outlines the subscription plan architecture, feature entitlement m
 
 ```mermaid
 flowchart LR
-    subgraph Community["Free Community / Non-Prod Tier"]
+    subgraph Community["Free Community Tier"]
         C1["Zero License Token Required"]
-        C2["BSL 1.1 Non-Production Grant"]
-        C3["Dev, Test, Staging, Sandboxes"]
-        C4["Up to 5 Monitored Resources"]
-        C5["1 AWS Non-Prod Account"]
+        C2["Non-Prod: Dev, Test, Staging (up to 10 resources)"]
+        C3["Free Production: 1 AWS Account"]
+        C4["Free Production: Up to 3 Monitored Resources"]
+        C5["Free Production: 30 GB / Month Fair Use"]
     end
 
     subgraph Pro["Pro Plan (Monitored Resource Packs)"]
-        P1["Up to 25 Monitored Resources"]
+        P1["Licensed per Monitored Resource"]
         P2["Up to 3 AWS Accounts (Spokes)"]
-        P3["$50 / Resource / Month"]
+        P3["₹1,000 / Resource / Month or ₹10,000 / Resource / Year"]
         P4["ALB, NLB, CloudFront (Gzip), WAF"]
         P5["OTLP / HTTP JSON Streaming"]
         P6["CloudWatch EMF Metrics"]
     end
 
     subgraph Enterprise["Enterprise Plan (Scale & Fleet)"]
-        E1["50+ Monitored Resources"]
-        E2["10+ Accounts / AWS Org Aggregation"]
-        E3["$18,000 / Year Platform Base"]
+        E1["Licensed per Monitored Resource"]
+        E2["Unlimited Accounts / AWS Org Aggregation"]
+        E3["₹2,000 / Resource / Month or ₹20,000 / Resource / Year"]
         E4["CloudFront & VPC Flow Parquet"]
         E5["OTLP / gRPC & Protobuf Exporter"]
         E6["Zero-Trust mTLS Authentication"]
@@ -54,12 +54,14 @@ flowchart LR
 
 ### Plan Summary
 
-| Plan | Target Audience | Monitored Resource Capacity | Included Monthly Throughput | AWS Account Scope | Indicative Commercial Pricing | Key Architectural Focus |
+| Plan | Target Audience | Monitored Resource Capacity | Included Monthly Throughput (fair use) | AWS Account Scope | List Price (GST extra) | Key Architectural Focus |
 |---|---|:---:|:---:|:---:|:---:|---|
-| **Community Tier (Free BSL)** | Developers, DevOps, QA, CI/CD | Up to 5 Resources | 50 GB / month | 1 Account (Non-Prod) | **$0** (Free Forever) | Frictionless evaluation, staging validation, and local development |
-| **Pro Plan (Resource Pack)** | Growth Startups, Engineering Teams | Up to 25 Resources | Up to **10 TB / month** | Up to 3 Accounts | **$50 / res / mo** ($1,250/mo pack) | Production ALB, NLB, CloudFront Gzip, and WAF log streaming to OTLP (~$0.04/GB) |
-| **Enterprise Plan** | Scale-Ups, Enterprises, SecOps | 50+ Resources (Flexible Packs) | Up to **50 TB / month** base | 10+ Accounts / AWS Org | Starts at **$18,000 / yr** base | High-throughput Parquet, cross-account aggregation, gRPC, mTLS, GeoIP (~$0.02/GB) |
-| **Hyper-Scale Petabyte** | Media, AdTech, Gaming Streaming | Custom Resource Fleets | 250 TB+ to Petabytes | Enterprise AWS Org Fleet | **Custom ELA** | Committed capacity, true-up billing, sub-cent ingestion (~$0.008–$0.015/GB) |
+| **Community Tier (Free BSL)** | Developers, small teams, side projects | Non-prod: up to 10 · Production: up to 3 | Production: 30 GB / month (~1 GB/day) | 1 Account (same-account logs) | **Free** | Evaluation, staging validation, and small production workloads |
+| **Pro Plan** | Growth Startups, Engineering Teams | Every licensed resource (typically 4–50) | **400 GB / resource / month** | Up to 3 Accounts | **₹1,000 / res / mo** or **₹10,000 / res / yr** | Production ALB, NLB, CloudFront Gzip, and WAF log streaming to OTLP |
+| **Enterprise Plan** | Scale-Ups, Enterprises, SecOps | Every licensed resource | **1 TB / resource / month** | Unlimited Accounts / AWS Org | **₹2,000 / res / mo** or **₹20,000 / res / yr** | Parquet, AWS Organization fleets, User-Agent enrichment, all future modules, P1 support response within 4 business hours (IST, Mon–Fri) |
+| **High Volume** | Media, AdTech, Gaming Streaming | Custom | Above the per-resource allowance | AWS Org Fleet | **Quoted per customer** | Committed volume agreed on the quote |
+
+Once a customer buys a licence, **every** monitored resource is licensed, not only those above the 3 free ones. Discounts, if any, are agreed per customer on the quote.
 
 ---
 
@@ -70,6 +72,7 @@ The following table details feature availability and runtime verification mechan
 | Capability / Module | Feature Identifier | Community Tier (Free BSL) | Pro Plan (Prod) | Enterprise Plan (Prod) | Verification Behavior |
 |---|---|:---:|:---:|:---:|---|
 | **Non-Production Workloads** | `runtime.non_prod` | ✅ Included | ✅ Included | ✅ Included | Exempt under BSL 1.1 Grant |
+| **Free Production Tier** | `free_production` status | ✅ 1 account, 3 resources, 30 GB/mo | — | — | No key; limits enforced at runtime |
 | **ALB Access Logs (`.log`, `.gz`)** | `parser.alb` | ✅ Included | ✅ Included | ✅ Included | Validated via `claims.AssertFeature` |
 | **NLB TCP/TLS Logs (`.log`, `.gz`)** | `parser.nlb` | ✅ Included | ✅ Included | ✅ Included | Validated via `claims.AssertFeature` |
 | **CloudFront Standard Logs (`.gz`)** | `parser.cloudfront.gzip` | ✅ Included | ✅ Included | ✅ Included | Validated via `claims.AssertFeature` |
@@ -82,7 +85,7 @@ The following table details feature availability and runtime verification mechan
 | **VPC Flow Logs (Plain & Parquet)** | `parser.vpc_flow` | ❌ | ❌ | ✅ Included | Validated via `claims.AssertFeature` |
 | **AWS CloudTrail JSON Digests** | `parser.cloudtrail` | ❌ | ❌ | ✅ Included | Validated via `claims.AssertFeature` |
 | **Route 53 DNS Query Logs** | `parser.route53` | ❌ | ❌ | ✅ Included | Validated via `claims.AssertFeature` |
-| **Cross-Account Log Ingestion** | `scope.cross_account` | ❌ | ❌ | ✅ Included | Validated via `claims.AssertFeature` & Account Scope |
+| **Cross-Account Log Ingestion** | `scope.cross_account` | ❌ | ✅ Up to 3 accounts | ✅ Included | Validated via `claims.AssertFeature` & Account Scope |
 | **AWS Organization-Wide Fleet** | `scope.organization` | ❌ | ❌ | ✅ Included | Validated via `claims.Scope` |
 | **OTLP / gRPC Exporter** | `sender.otlp_grpc` | ❌ | ❌ | ✅ Included | Validated via `claims.AssertFeature` |
 | **mTLS Client Certificate Auth** | `security.mtls` | ❌ | ❌ | ✅ Included | Validated via `claims.AssertFeature` |
@@ -100,15 +103,21 @@ The following table details feature availability and runtime verification mechan
 - **Core Access Log Streaming**: Full support for raw and gzip-compressed Application Load Balancer (ALB), Network Load Balancer (NLB), CloudFront Standard, and AWS WAF JSON logs.
 - **OTLP/HTTP Forwarding**: Standard HTTP batch exporter with exponential backoff and retry.
 - **Fair-Use Limits**: Non-production instances enforce batch density and container cumulative volume fair-use ceilings to prevent unmonetized production usage.
+- **Free Production Tier**: Production workloads run without a license key when they stay within **1 AWS account** (log sources must match the processor's own account), **up to 3 active monitored resources** (counted across Lambda containers via the CloudWatch registry), and the free feature set (ALB, NLB, CloudFront gzip, WAF, OTLP/HTTP). Invocations report `divmora.license.status=free_production`.
+  - Exceeding the resource, account or feature limits reports `unlicensed_production`; under the default `auto`/`strict` mode the batch is rejected (discarded or sent to the DLQ per `DIVMORA_LICENSE_FAILURE_ACTION`), under `warn` it continues with warnings.
+  - The **30 GB/month** volume allowance is soft: exceeding it only logs a rate-limited fair-use warning and never drops logs.
+  - Preflight (before S3 download) always admits production without a key; the limits are enforced post-parse.
 
 ### 4.2 Pro Plan Capabilities
-- **Monitored Resource Pack Scope**: Authorized for commercial production execution for up to 25 monitored resources across up to 3 AWS Accounts (spokes).
+- **Monitored Resource Scope**: Authorized for commercial production execution for the number of monitored resources licensed (₹1,000 per resource per month or ₹10,000 per resource per year) across up to 3 AWS accounts listed in the key, with a 400 GB per resource per month fair-use allowance.
+- **Support**: next-business-day email support.
 - **Standard Ingestion Engines**: Production-grade parsing and OTLP transformation of ALB, NLB, CloudFront (Gzip), and AWS WAF logs.
 - **Secrets Manager Integration**: Securely resolves collector credentials via AWS Secrets Manager.
 - **CloudWatch EMF Compliance & Active Resource Metrics**: Zero-overhead asynchronous metric logging to CloudWatch Logs with dimensioned license status tracking and `ActiveMonitoredResources` gauges.
 
 ### 4.3 Enterprise Plan Capabilities
-- **Scale Resource Packs & Multi-Account Fleet**: 50+ monitored resources across 10+ accounts or entire AWS Organizations without per-account pricing friction.
+- **Multi-Account Fleet**: the licensed monitored resources (₹2,000 per resource per month or ₹20,000 per resource per year) across any number of accounts or an entire AWS Organization, with a 1 TB per resource per month fair-use allowance.
+- **Support**: P1 support response within 4 business hours (IST, Mon–Fri).
 - **High-Throughput Parquet Processing (`parser.cloudfront.parquet`, `parser.vpc_flow`)**: Ingests column-oriented Parquet log files directly from S3 using streaming record readers, drastically reducing data transfer and memory overhead.
 - **Cross-Account & AWS Organization Ingestion (`scope.cross_account`, `scope.organization`)**: Enables centralized log processor Lambdas to ingest SQS and S3 notifications across dozens or hundreds of AWS accounts within an AWS Organization.
 - **Zero-Trust Exporter Security (`security.mtls`, `sender.otlp_grpc`)**: Binary Protobuf serialization via HTTP/2 gRPC streaming and mutual TLS client certificate verification for air-gapped or zero-trust OTLP collectors.
@@ -230,7 +239,7 @@ The processor runtime utilizes a thread-safe `ResourceTracker` (`sync.RWMutex`) 
 
 ### 6.1 The Hyper-Scale Petabyte Under-Monetization Loophole
 AWS CloudWatch Logs charges **$0.50 per Gigabyte ($500 per Terabyte)** for ingestion:
-1. **The Extreme Scale Disconnect**: For an enterprise media, ad-tech, or gaming customer processing **500 TB/month** across just 2 or 3 CloudFront distributions, native CloudWatch ingestion would cost **$250,000/month ($3,000,000/year)**. If `otel-aws-log-processor` only charged flat fees per resource (e.g. 2 CloudFront distributions = $1,200–$4,800/yr), Divmora would capture less than 0.1% of the value created while assuming enterprise support liability for petabyte pipelines.
+1. **The Extreme Scale Disconnect**: For an enterprise media, ad-tech, or gaming customer processing **500 TB/month** across just 2 or 3 CloudFront distributions, native CloudWatch ingestion would cost **$250,000/month ($3,000,000/year)**. If `otel-aws-log-processor` only charged flat fees per resource (e.g. 2 CloudFront distributions = ₹20,000–₹40,000/yr), Divmora would capture a negligible share of the value created while assuming support liability for petabyte pipelines. Each licence therefore carries a per-resource fair-use volume allowance; volume above it is quoted per customer.
 2. **Preserving Budget Predictability**: Customers avoid CloudWatch and Datadog because variable metering causes sudden bill shock. Divmora does **not** enforce unpredictable per-GB micro-metering. Instead, we provide **Generous Fixed Tier Caps with Soft Fair-Use True-Up Volume Packs** (similar to Datadog Commitments or Grafana Cloud volume packs).
 3. **Pipeline Safety Invariant**: Under no circumstances should high-volume production logs ever be dropped or blocked due to throughput limits. Enforcement is **strictly soft and non-blocking**, emitting structured telemetry for contractual true-ups.
 
@@ -238,10 +247,10 @@ AWS CloudWatch Logs charges **$0.50 per Gigabyte ($500 per Terabyte)** for inges
 
 | Tier | Included Monthly Throughput | Overage / Expansion Pricing | Effective Ingestion Rate |
 |---|:---:|---|:---:|
-| **Community (BSL 1.1)** | 50 GB / month | Non-production fair-use cap | $0 (Free) |
-| **Team / Pro** | Up to **10 TB / month** included | Upgrade to Enterprise | ~$0.04 / GB (vs CloudWatch $0.50/GB) |
-| **Enterprise Base** | Up to **50 TB / month** included | **+$500/mo per 25 TB** volume pack | ~$0.02 / GB (>96% savings over CloudWatch) |
-| **Hyper-Scale Petabyte** | 250 TB+ to Petabytes | Custom ELA (Committed capacity) | ~$0.008–$0.015 / GB |
+| **Community (BSL 1.1)** | 30 GB / month in production (~1 GB/day) | Fair-use; upgrade to a commercial plan | Free |
+| **Pro** | **400 GB / resource / month** | Upgrade to Enterprise or add resources | Flat per resource |
+| **Enterprise** | **1 TB / resource / month** | Quoted per customer | Flat per resource |
+| **High Volume** | Above the per-resource allowance | Committed volume agreed on the quote | Quoted per customer |
 
 ### 6.3 Claims Schema: `claims.Limits.MaxMonthlyGB`
 Throughput allocations and resource quotas are cryptographically encoded in the signed license token claims under `limits`:
@@ -265,7 +274,7 @@ Throughput allocations and resource quotas are cryptographically encoded in the 
 }
 ```
 
-- **`claims.Limits.MaxMonthlyGB` (`max_monthly_gb`)**: Specifies the fair-use monthly throughput ceiling in Gigabytes (e.g. `50` for Community, `10000` for Pro 10 TB, `50000` for Enterprise 50 TB). A value of `0` or omitted indicates an uncapped or unlimited allocation (preserving 100% backward compatibility for existing commercial licenses).
+- **`claims.Limits.MaxMonthlyGB` (`max_monthly_gb`)**: Specifies the fair-use monthly throughput ceiling in Gigabytes (e.g. `400 × resources` for Pro, `1000 × resources` for Enterprise; the free production tier is built in at `30`). A value of `0` or omitted indicates an uncapped or unlimited allocation (preserving 100% backward compatibility for existing commercial licenses).
 - **`claims.Limits.MaxResources` (`max_resources`)**: Maximum cumulative unique monitored resources authorized for log ingestion.
 - **`claims.Limits.MaxAccounts` (`max_accounts`)**: Maximum allowed spoke AWS accounts.
 - **`claims.Scope.Resources` (`resources`)**: Explicit allowed resource ARNs, prefixes, wildcards, or IDs.

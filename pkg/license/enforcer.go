@@ -487,29 +487,17 @@ func Enforce(opts EnforcementOptions) (*ValidationStatus, error) {
 			// A commercial license token is provided in non-production.
 			// Fall through to Step 3 to evaluate, verify, and apply commercial entitlements.
 		} else if hasProd {
-			msg := fmt.Sprintf("COMMERCIAL LICENSE REQUIRED: Environment declared as non-production '%s', but production indicators were detected (%s). Please obtain a license from licensing@divmora.com", env, indicatorReason)
-			if mode == "strict" {
-				slog.Warn("COMMERCIAL LICENSE REQUIRED",
-					"environment", env,
-					"indicator", indicatorReason,
-					"contact", "licensing@divmora.com",
-				)
-				return &ValidationStatus{
-					Valid:        false,
-					StatusReason: "unlicensed_production",
-					Message:      msg,
-				}, fmt.Errorf("%s: %w", msg, ErrCommercialLicenseRequired)
-			}
-			slog.Warn("SUSPECTED PRODUCTION MISCONFIGURATION: Environment is declared as non-production, but production indicators were detected.",
+			// Declared non-production, but production indicators were detected: treat the
+			// workload as production and evaluate it against the free production tier.
+			slog.Warn("SUSPECTED PRODUCTION: Environment is declared as non-production, but production indicators were detected. Evaluating against the BSL 1.1 free production tier.",
 				"environment", env,
 				"indicator", indicatorReason,
-				"hint", "Ensure production workloads are licensed under DIVMORA commercial terms",
 			)
-			return &ValidationStatus{
-				Valid:        true,
-				StatusReason: "suspected_production",
-				Message:      msg,
-			}, nil
+			callerAccount := opts.CallerAccountID
+			if callerAccount == "" {
+				callerAccount = ExtractCallerAccountID(opts.Context)
+			}
+			return evaluateFreeProductionTier(opts, env, callerAccount, mode, evalTime)
 		} else {
 			quotaExceeded := false
 			var quotaReason string
@@ -622,25 +610,9 @@ func Enforce(opts EnforcementOptions) (*ValidationStatus, error) {
 		callerAccount = ExtractCallerAccountID(opts.Context)
 	}
 
-	// Missing Token in Production
+	// Missing Token in Production: allowed within the BSL 1.1 free production tier.
 	if token == "" {
-		msg := "COMMERCIAL LICENSE REQUIRED: Running in production without a valid commercial license. Please obtain a license from licensing@divmora.com or visit https://divmora.com"
-		slog.Warn("COMMERCIAL LICENSE REQUIRED",
-			"environment", env,
-			"caller_account", callerAccount,
-			"contact", "licensing@divmora.com",
-		)
-
-		status := &ValidationStatus{
-			Valid:        false,
-			StatusReason: "unlicensed_production",
-			Message:      msg,
-		}
-
-		if mode == "strict" {
-			return status, fmt.Errorf("%s", msg)
-		}
-		return status, nil
+		return evaluateFreeProductionTier(opts, env, callerAccount, mode, evalTime)
 	}
 
 	// Parse and verify token

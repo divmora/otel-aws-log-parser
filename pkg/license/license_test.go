@@ -239,10 +239,12 @@ func TestEnforceNonProduction(t *testing.T) {
 
 func TestEnforceProductionWithoutLicense(t *testing.T) {
 	// 1. Warn mode (default)
+	// Workloads above the free production tier need a commercial license.
 	warnOpts := EnforcementOptions{
-		Environment:     "production",
-		EnforcementMode: "warn",
-		CallerAccountID: "123456789012",
+		Environment:        "production",
+		EnforcementMode:    "warn",
+		CallerAccountID:    "123456789012",
+		SourceResourceARNs: overFreeTierResources,
 	}
 
 	warnStatus, err := Enforce(warnOpts)
@@ -258,14 +260,18 @@ func TestEnforceProductionWithoutLicense(t *testing.T) {
 
 	// 2. Strict mode
 	strictOpts := EnforcementOptions{
-		Environment:     "production",
-		EnforcementMode: "strict",
-		CallerAccountID: "123456789012",
+		Environment:        "production",
+		EnforcementMode:    "strict",
+		CallerAccountID:    "123456789012",
+		SourceResourceARNs: overFreeTierResources,
 	}
 
 	_, err = Enforce(strictOpts)
 	if err == nil {
 		t.Error("expected error for unlicensed production in strict mode")
+	}
+	if !errors.Is(err, ErrCommercialLicenseRequired) {
+		t.Errorf("expected ErrCommercialLicenseRequired, got %v", err)
 	}
 }
 
@@ -1000,14 +1006,14 @@ func TestFeatureEntitlements_AssertFeature(t *testing.T) {
 	proStatus := &ValidationStatus{Valid: true, Claims: proClaims}
 
 	// Standard Pro features permitted
-	for _, feat := range []string{FeatureParserALB, FeatureParserNLB, FeatureParserCloudFrontGzip, FeatureParserWAF, FeatureSenderOTLPHTTP} {
+	for _, feat := range []string{FeatureParserALB, FeatureParserNLB, FeatureParserCloudFrontGzip, FeatureParserWAF, FeatureScopeCrossAccount, FeatureSenderOTLPHTTP} {
 		if err := AssertFeature(proStatus, "production", feat); err != nil {
 			t.Errorf("expected Pro to permit %s, got: %v", feat, err)
 		}
 	}
 
 	// Enterprise features denied on Pro
-	for _, feat := range []string{FeatureParserCloudFrontParquet, FeatureScopeCrossAccount, FeatureSenderOTLPGRPC, FeatureEnrichmentGeoIP} {
+	for _, feat := range []string{FeatureParserCloudFrontParquet, FeatureScopeOrganization, FeatureEnrichmentUserAgent, FeatureSenderOTLPGRPC, FeatureEnrichmentGeoIP} {
 		if err := AssertFeature(proStatus, "production", feat); !errors.Is(err, ErrFeatureNotEntitled) {
 			t.Errorf("expected ErrFeatureNotEntitled for %s on Pro, got: %v", feat, err)
 		}
@@ -1177,20 +1183,19 @@ func TestPreflightEnforce(t *testing.T) {
 		t.Fatalf("expected staging preflight to be valid: %v", err)
 	}
 
-	// 2. Strict production without license fails preflight with deterministic error
+	// 2. Strict production without license passes preflight under the free production tier;
+	// resource and feature limits are enforced at runtime, after parsing.
 	statusStrictNoLic, err := PreflightEnforce(EnforcementOptions{
-		Environment:     "production",
-		EnforcementMode: "strict",
-		LicenseKey:      "",
+		Environment:        "production",
+		EnforcementMode:    "strict",
+		LicenseKey:         "",
+		SourceResourceARNs: overFreeTierResources, // stripped by preflight
 	})
-	if err == nil {
-		t.Fatal("expected error in strict production preflight without license")
+	if err != nil {
+		t.Fatalf("expected free production tier preflight to pass, got err: %v", err)
 	}
-	if !IsDeterministicLicenseError(err) {
-		t.Fatalf("expected IsDeterministicLicenseError to be true, got err: %v", err)
-	}
-	if statusStrictNoLic != nil && statusStrictNoLic.Valid {
-		t.Error("expected statusStrictNoLic.Valid to be false")
+	if statusStrictNoLic == nil || !statusStrictNoLic.Valid || statusStrictNoLic.StatusReason != StatusFreeProduction {
+		t.Errorf("expected free_production preflight status, got %+v", statusStrictNoLic)
 	}
 
 	// 3. Strict production with valid license passes preflight
@@ -2809,9 +2814,10 @@ func TestDetectProductionIndicators_MultipleBuckets(t *testing.T) {
 func TestEnforce_EnvironmentVariableSpoofing_StrictMode(t *testing.T) {
 	// 1. Spoofing via BucketName in strict mode without license
 	opts := EnforcementOptions{
-		Environment:     "dev",
-		BucketName:      "company-prod-alb-logs",
-		EnforcementMode: "strict",
+		SourceResourceARNs: overFreeTierResources,
+		Environment:        "dev",
+		BucketName:         "company-prod-alb-logs",
+		EnforcementMode:    "strict",
 	}
 
 	status, err := Enforce(opts)
@@ -2831,9 +2837,10 @@ func TestEnforce_EnvironmentVariableSpoofing_StrictMode(t *testing.T) {
 	// 2. Spoofing via AWS_LAMBDA_FUNCTION_NAME in strict mode
 	t.Setenv("AWS_LAMBDA_FUNCTION_NAME", "otel-processor-prod")
 	opts2 := EnforcementOptions{
-		Environment:     "development",
-		BucketName:      "my-dev-bucket",
-		EnforcementMode: "strict",
+		SourceResourceARNs: overFreeTierResources,
+		Environment:        "development",
+		BucketName:         "my-dev-bucket",
+		EnforcementMode:    "strict",
 	}
 
 	status2, err2 := Enforce(opts2)
@@ -2854,9 +2861,10 @@ func TestEnforce_EnvironmentVariableSpoofing_StrictMode(t *testing.T) {
 	}
 	ctx := lambdacontext.NewContext(context.Background(), lc)
 	opts3 := EnforcementOptions{
-		Context:         ctx,
-		Environment:     "staging",
-		EnforcementMode: "strict",
+		SourceResourceARNs: overFreeTierResources,
+		Context:            ctx,
+		Environment:        "staging",
+		EnforcementMode:    "strict",
 	}
 
 	status3, err3 := Enforce(opts3)
@@ -2873,20 +2881,21 @@ func TestEnforce_EnvironmentVariableSpoofing_StrictMode(t *testing.T) {
 
 func TestEnforce_EnvironmentVariableSpoofing_WarnMode(t *testing.T) {
 	opts := EnforcementOptions{
-		Environment:     "dev",
-		BucketName:      "company-prod-alb-logs",
-		EnforcementMode: "warn",
+		SourceResourceARNs: overFreeTierResources,
+		Environment:        "dev",
+		BucketName:         "company-prod-alb-logs",
+		EnforcementMode:    "warn",
 	}
 
 	status, err := Enforce(opts)
 	if err != nil {
 		t.Fatalf("expected nil error in warn mode, got: %v", err)
 	}
-	if !status.Valid {
-		t.Errorf("expected status.Valid=true in warn mode")
+	if status.Valid {
+		t.Errorf("expected status.Valid=false in warn mode above the free production tier")
 	}
-	if status.StatusReason != "suspected_production" {
-		t.Errorf("expected StatusReason=suspected_production, got: %s", status.StatusReason)
+	if status.StatusReason != "unlicensed_production" {
+		t.Errorf("expected StatusReason=unlicensed_production, got: %s", status.StatusReason)
 	}
 
 	// Verify EMF metrics reflect license violation
@@ -2895,13 +2904,13 @@ func TestEnforce_EnvironmentVariableSpoofing_WarnMode(t *testing.T) {
 		t.Fatal("expected non-nil EMF payload")
 	}
 	if emf["LicenseViolations"] != 1 {
-		t.Errorf("expected LicenseViolations=1 for suspected_production, got: %v", emf["LicenseViolations"])
+		t.Errorf("expected LicenseViolations=1 for unlicensed_production, got: %v", emf["LicenseViolations"])
 	}
-	if emf["Status"] != "suspected_production" {
-		t.Errorf("expected Status=suspected_production, got: %v", emf["Status"])
+	if emf["Status"] != "unlicensed_production" {
+		t.Errorf("expected Status=unlicensed_production, got: %v", emf["Status"])
 	}
 
-	// Verify OpenTelemetry resource attributes reflect suspected_production
+	// Verify OpenTelemetry resource attributes reflect unlicensed_production
 	attrs := AppendLicenseAttributes(nil, status, "dev", "123456789012")
 	var statusAttr string
 	for _, a := range attrs {
@@ -2909,8 +2918,8 @@ func TestEnforce_EnvironmentVariableSpoofing_WarnMode(t *testing.T) {
 			statusAttr = *a.Value.StringValue
 		}
 	}
-	if statusAttr != "suspected_production" {
-		t.Errorf("expected divmora.license.status=suspected_production, got: %s", statusAttr)
+	if statusAttr != "unlicensed_production" {
+		t.Errorf("expected divmora.license.status=unlicensed_production, got: %s", statusAttr)
 	}
 }
 
@@ -3033,15 +3042,23 @@ func TestPreflightEnforce_EnvironmentVariableSpoofing(t *testing.T) {
 		EnforcementMode: "strict",
 	}
 
+	// Preflight treats the workload as production and admits it under the free production tier.
 	status, err := PreflightEnforce(opts)
-	if err == nil {
-		t.Fatal("expected PreflightEnforce to fail in strict mode when Lambda function has prod indicator")
+	if err != nil {
+		t.Fatalf("expected PreflightEnforce to pass under the free production tier, got: %v", err)
 	}
+	if status == nil || status.StatusReason != StatusFreeProduction {
+		t.Errorf("expected free_production preflight status, got: %+v", status)
+	}
+
+	// The runtime check then rejects a workload above the free tier.
+	opts.SourceResourceARNs = overFreeTierResources
+	status, err = Enforce(opts)
 	if !errors.Is(err, ErrCommercialLicenseRequired) {
-		t.Errorf("expected ErrCommercialLicenseRequired, got: %v", err)
+		t.Errorf("expected ErrCommercialLicenseRequired at runtime, got: %v", err)
 	}
 	if status == nil || status.Valid {
-		t.Errorf("expected status.Valid=false")
+		t.Errorf("expected status.Valid=false at runtime")
 	}
 }
 
@@ -3230,8 +3247,9 @@ func TestEnforce_ProductionStrictModeDefault(t *testing.T) {
 	// When EnforcementMode is empty and DIVMORA_LICENSE_MODE is unset or "auto",
 	// production defaults strictly to strict mode (rejects unlicensed production)
 	opts := EnforcementOptions{
-		Environment:     "production",
-		CallerAccountID: "123456789012",
+		SourceResourceARNs: overFreeTierResources,
+		Environment:        "production",
+		CallerAccountID:    "123456789012",
 	}
 
 	status, err := Enforce(opts)
@@ -3516,9 +3534,10 @@ func TestEnforce_CommercialProjectScopedLicense(t *testing.T) {
 func TestEnforce_EnvironmentVariableSpoofing_AutoMode(t *testing.T) {
 	// Under default auto mode, setting ENVIRONMENT=dev must NOT downgrade mode to warn when production indicators are present.
 	opts := EnforcementOptions{
-		Environment:     "dev",
-		BucketName:      "company-prod-alb-logs",
-		EnforcementMode: "auto",
+		SourceResourceARNs: overFreeTierResources,
+		Environment:        "dev",
+		BucketName:         "company-prod-alb-logs",
+		EnforcementMode:    "auto",
 	}
 
 	status, err := Enforce(opts)

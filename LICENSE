@@ -4,7 +4,31 @@ Parameters
 
 Licensor: DIVMORA Technologies
 Licensed Work: AWS Log to OTel Processor, including all source code, documentation, and associated files in this repository.
-Additional Use Grant: You may use the Licensed Work free of charge for non-production purposes, including local development, testing, staging, QA, CI/CD automated validation, educational purposes, and proof-of-concept evaluation. You may not deploy or execute the Licensed Work in a production environment, sell, resell, sublicense, or offer the Licensed Work as a commercial product or hosted/managed service without obtaining a separate commercial license (EULA) from the Licensor.
+Additional Use Grant: You may use the Licensed Work free of charge as follows:
+
+  (a) Non-production use, without limit: local development, testing, staging,
+      QA, CI/CD automated validation, educational purposes, and
+      proof-of-concept evaluation.
+
+  (b) Production use within the Free Production Tier: in a single AWS account,
+      processing logs that originate from that same AWS account, for up to
+      three (3) Monitored Resources at any time, and up to thirty (30) gigabytes
+      of uncompressed log data per calendar month (about one gigabyte per day).
+      The monthly volume is a fair-use allowance; occasional excess does not end
+      this grant, but sustained excess requires a commercial license.
+
+  Definitions: A "Monitored Resource" is a distinct AWS resource whose logs the
+  Licensed Work processes, such as an Application or Network Load Balancer, an
+  Amazon CloudFront distribution, or an AWS WAF web ACL. "Production use" means
+  any use that processes logs of systems serving live traffic, end users, or
+  business operations. Splitting one workload across several deployments or
+  AWS accounts to stay within the Free Production Tier is not permitted.
+
+  You may not, without a separate commercial license (EULA) from the Licensor:
+  use the Licensed Work in production beyond the Free Production Tier; use
+  features the Licensed Work identifies as requiring a commercial license; or
+  sell, resell, sublicense, bundle with a paid product or service, or offer the
+  Licensed Work as a commercial product or hosted/managed service.
 Change Date: Three (3) years from the date of release of the specific version of the Licensed Work.
 Change License: Apache License, Version 2.0 (as published by the Apache Software Foundation).
 
@@ -24,7 +48,7 @@ Conditions
 
 3. If you make modifications or derivative works of the Licensed Work, you must license such modifications or derivative works under this License (or, once the Change Date has occurred for that version, under the Change License).
 
-4. Any use of the Licensed Work in a production environment, or offering the Licensed Work as a commercial product or hosted/managed service, requires a valid commercial license (EULA) from the Licensor. For commercial inquiries and enterprise licensing, please contact licensing@divmora.com or visit https://divmora.com.
+4. Any production use of the Licensed Work beyond the Free Production Tier in the Additional Use Grant, or offering the Licensed Work as a commercial product or hosted/managed service, requires a valid commercial license (EULA) from the Licensor. For commercial inquiries and enterprise licensing, please contact licensing@divmora.com or visit https://divmora.com.
 
 DISCLAIMER
 
