@@ -42,6 +42,19 @@ flowchart LR
 
 ## 🚀 Deployment Instructions
 
+### Use the template that matches your release
+
+Every GitHub release from v0.5.0 onward includes `otel-aws-log-processor-cloudformation.yaml`. This is `lambda.yaml` with the default `ImageUri` pinned to that release's image. Deploy the template from the same release as the image you run. An older template paired with a newer image won't have the newer parameters, such as `VpcIpv6AllowedForDualStack` and `UseDualStackEndpoint`.
+
+```bash
+VERSION=0.5.0   # the release you are deploying, without the leading "v"
+curl -fsSLO "https://github.com/divmora/otel-aws-log-processor/releases/download/v${VERSION}/otel-aws-log-processor-cloudformation.yaml"
+curl -fsSLO "https://github.com/divmora/otel-aws-log-processor/releases/download/v${VERSION}/checksums.txt"
+sha256sum --check --ignore-missing checksums.txt
+```
+
+Then pass `--template-file otel-aws-log-processor-cloudformation.yaml` to the commands below. If you mirror the image to Amazon ECR, keep overriding `ImageUri` with your ECR URI, using the same version tag.
+
 ### 1. Deploy with AWS CLI (Official Multi-Arch Container Image via GHCR)
 
 ```bash
