@@ -226,8 +226,8 @@ In each external source account:
 
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `ProjectName` | String | `""` | Optional project, application, or team identifier (e.g. `payments`, `analytics`) disambiguating resource names for multi-project deployments in the same AWS account. |
-| `EnvironmentName` | String | `prod` | Deployment environment name (`dev`, `staging`, `prod`). |
+| `ProjectName` | String | `""` | Optional project, application, or team identifier (e.g. `payments`, `analytics`) disambiguating resource names for multi-project deployments in the same AWS account. Also applied as a `Project` tag. |
+| `EnvironmentName` | String | `prod` | Deployment environment name (`dev`, `staging`, `prod`). Also applied as an `Environment` tag. |
 | `ImageUri` | String | `ghcr.io/divmora/...` | OCI image URI in ECR or GHCR. |
 | `Architecture` | String | `arm64` | `arm64` (AWS Graviton) or `x86_64`. |
 | `MemorySize` | Number | `512` | Memory allocated to Lambda in MB. |
@@ -255,6 +255,15 @@ In each external source account:
 | `VpcIpv6AllowedForDualStack` | String | `auto` | Give the Lambda ENIs an IPv6 address (`Ipv6AllowedForDualStack`). `auto` checks the subnets at deploy time (small custom resource calling `ec2:DescribeSubnets`) and enables IPv6 only if every subnet has an IPv6 CIDR block; `true` requires it; `false` disables it. Security groups must allow IPv6 egress. |
 
 ---
+
+## 🏷️ Resource Names & Tags
+
+- **Names:** fixed names come from `ProjectName` and `EnvironmentName`, not the stack name. Examples: `otel-aws-log-processor-${ProjectName}-${EnvironmentName}` (or `otel-aws-log-processor-${EnvironmentName}` without a project), `…-queue-…`, `…-dlq-…`, `…-role-…` and the alarm names. Renaming the stack doesn't change them, but changing `ProjectName` or `EnvironmentName` replaces those resources.
+  - The dual-stack detection role and function have no fixed name, so CloudFormation names them from the stack name.
+- **Tags:** every taggable resource (queues, log group, IAM roles, Lambda functions, event source mapping, alarms) gets `Environment=${EnvironmentName}`. It also gets `Project=${ProjectName}` when a project is set.
+  - The SQS queue policy can't be tagged.
+  - The deploying principal needs the matching tag permissions, such as `iam:TagRole`, `lambda:TagResource`, `sqs:TagQueue`, `logs:TagResource` and `cloudwatch:TagResource`.
+  - Stack-level tags (`aws cloudformation deploy --tags …`) still propagate as well.
 
 ## 📊 Observability & Automated CloudWatch Alarms
 
