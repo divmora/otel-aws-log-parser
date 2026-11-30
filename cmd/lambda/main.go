@@ -13,6 +13,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatch"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
+	"github.com/divmora/otel-aws-log-processor/pkg/awsendpoint"
 	eventsPkg "github.com/divmora/otel-aws-log-processor/pkg/events"
 	"github.com/divmora/otel-aws-log-processor/pkg/license"
 	"github.com/divmora/otel-aws-log-processor/pkg/parser"
@@ -28,6 +29,7 @@ import (
 var (
 	s3Client        *s3.Client
 	awsConfig       aws.Config
+	cwEndpointOpts  func(*cloudwatch.Options)
 	cwClients       = make(map[string]*cloudwatch.Client)
 	cwMu            sync.RWMutex
 	cwRegistries    = make(map[string]*license.CloudWatchRegistry)
@@ -54,7 +56,7 @@ func getCloudWatchClientRaw(targetRegion string) *cloudwatch.Client {
 		return client
 	}
 
-	client = cloudwatch.NewFromConfig(awsConfig, func(o *cloudwatch.Options) {
+	client = cloudwatch.NewFromConfig(awsConfig, cwEndpointOpts, func(o *cloudwatch.Options) {
 		o.Region = targetRegion
 	})
 	cwClients[targetRegion] = client
@@ -120,13 +122,23 @@ func init() {
 	logger = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
 	slog.SetDefault(logger)
 
-	// Initialize AWS SDK v2 configuration and S3 client
+	// Initialize AWS SDK v2 configuration and S3 client.
+	// USE_DUALSTACK_ENDPOINT=true (or the SDK's AWS_USE_DUALSTACK_ENDPOINT)
+	// prefers dual-stack (IPv4 + IPv6) S3 and CloudWatch endpoints, falling
+	// back to the standard endpoint wherever dual-stack is not available.
+	useDualStack := utils.GetEnvBool(awsendpoint.EnvUseDualStack, false)
 	var err error
-	awsConfig, err = config.LoadDefaultConfig(context.Background())
+	awsConfig, err = config.LoadDefaultConfig(context.Background(),
+		config.WithUseDualStackEndpoint(awsendpoint.DualStackState(useDualStack)),
+	)
 	if err != nil {
 		logger.Error("Failed to load AWS SDK configuration", "error", err)
 	}
-	s3Client = s3.NewFromConfig(awsConfig)
+	cwEndpointOpts = awsendpoint.CloudWatchOptions(logger)
+	s3Client = s3.NewFromConfig(awsConfig, awsendpoint.S3Options(logger))
+	if useDualStack {
+		logger.Info("Dual-stack AWS endpoints enabled", "services", "s3,cloudwatch")
+	}
 
 	// Load configuration from environment
 	otlpEndpoint := utils.GetEnv("OTLP_HTTP_LOGS_ENDPOINT", "http://localhost:4318/v1/logs")

@@ -38,6 +38,7 @@ otel-aws-log-processor/
 ├── cmd/
 │   └── lambda/                # AWS Lambda entrypoint (SQS event consumer)
 ├── pkg/
+│   ├── awsendpoint/           # Dual-stack S3/CloudWatch endpoints with IPv4 fallback
 │   ├── events/                # S3 and EventBridge SQS event parsing
 │   ├── license/               # BSL 1.1 license enforcement, preflight checks, and CloudWatch registry
 │   ├── model/                 # OpenTelemetry JSON data models
@@ -86,6 +87,7 @@ The Lambda handler is configured entirely via environment variables:
 | `DIVMORA_LICENSE_MODE` | Enforcement mode: `auto` (strict for prod, warn for non-prod), `strict`, or `warn` | `auto` |
 | `DIVMORA_LICENSE_FAILURE_ACTION` | SQS behavior on strict license failure (`discard` to stop retry loops, or `dlq`) | `discard` |
 | `ENRICH_USER_AGENT` | Enable OpenTelemetry semantic User-Agent string parsing and enrichment (`true`/`false`) | `false` |
+| `USE_DUALSTACK_ENDPOINT` | Use dual-stack (IPv4 + IPv6) endpoints for Amazon S3 and Amazon CloudWatch, falling back to the standard endpoint where dual-stack is unavailable (`true`/`false`). The SDK's `AWS_USE_DUALSTACK_ENDPOINT` is also honoured | `false` |
 
 ---
 

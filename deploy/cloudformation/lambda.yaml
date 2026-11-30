@@ -22,6 +22,7 @@ Metadata:
           - LogLevel
           - LogRetentionInDays
           - EnrichUserAgent
+          - UseDualStackEndpoint
       - Label:
           default: "OpenTelemetry Exporter Configuration"
         Parameters:
@@ -146,6 +147,17 @@ Parameters:
     Description: >
       Enable OpenTelemetry semantic User-Agent string parsing and enrichment ('true' or 'false').
       Extracts browser, operating system, and device attributes into OpenTelemetry log records.
+
+  UseDualStackEndpoint:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: >
+      Use dual-stack (IPv4 + IPv6) endpoints for Amazon S3 and Amazon CloudWatch ('true' or 'false').
+      Falls back to the standard endpoint for requests where dual-stack is not available.
+      When the function runs in a VPC, make sure its subnets can reach the dual-stack endpoints first.
 
   OtlpLogsEndpoint:
     Type: String
@@ -607,6 +619,7 @@ Resources:
           DIVMORA_CRL_URL: !Ref DivmoraCrlUrl
           DIVMORA_RELEASE_SIGNATURE: !Ref DivmoraReleaseSignature
           ENRICH_USER_AGENT: !Ref EnrichUserAgent
+          USE_DUALSTACK_ENDPOINT: !Ref UseDualStackEndpoint
       VpcConfig: !If
         - HasVpc
         - SubnetIds: !Ref VpcSubnetIds

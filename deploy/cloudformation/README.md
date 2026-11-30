@@ -219,6 +219,8 @@ In each external source account:
 | `Architecture` | String | `arm64` | `arm64` (AWS Graviton) or `x86_64`. |
 | `MemorySize` | Number | `512` | Memory allocated to Lambda in MB. |
 | `Timeout` | Number | `120` | Lambda execution timeout in seconds. |
+| `EnrichUserAgent` | String | `false` | Enable OpenTelemetry semantic User-Agent parsing and enrichment. |
+| `UseDualStackEndpoint` | String | `false` | Use dual-stack (IPv4 + IPv6) endpoints for S3 and CloudWatch, falling back to the standard endpoint where dual-stack is unavailable. In a VPC, make sure the subnets can reach the dual-stack endpoints first. |
 | `OtlpLogsEndpoint` | String | `http://...` | Outbound HTTP endpoint for OTLP logs. |
 | `BasicAuthUsername` | String | `""` | Optional HTTP basic auth username. |
 | `BasicAuthPasswordSecretArn` | String | `""` | Optional Secrets Manager secret ARN for OTLP basic auth password. |
