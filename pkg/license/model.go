@@ -69,6 +69,7 @@ var DefaultTierFeatures = liblicense.TierFeatures{
 		FeatureParserNLB,
 		FeatureParserCloudFrontGzip,
 		FeatureParserWAF,
+		FeatureScopeCrossAccount, // limited to the accounts listed in the key (Pro: up to 3)
 		FeatureSenderOTLPHTTP,
 		FeatureSecuritySecretsManager,
 		FeatureMetricsEMF,

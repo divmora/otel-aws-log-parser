@@ -1006,14 +1006,14 @@ func TestFeatureEntitlements_AssertFeature(t *testing.T) {
 	proStatus := &ValidationStatus{Valid: true, Claims: proClaims}
 
 	// Standard Pro features permitted
-	for _, feat := range []string{FeatureParserALB, FeatureParserNLB, FeatureParserCloudFrontGzip, FeatureParserWAF, FeatureSenderOTLPHTTP} {
+	for _, feat := range []string{FeatureParserALB, FeatureParserNLB, FeatureParserCloudFrontGzip, FeatureParserWAF, FeatureScopeCrossAccount, FeatureSenderOTLPHTTP} {
 		if err := AssertFeature(proStatus, "production", feat); err != nil {
 			t.Errorf("expected Pro to permit %s, got: %v", feat, err)
 		}
 	}
 
 	// Enterprise features denied on Pro
-	for _, feat := range []string{FeatureParserCloudFrontParquet, FeatureScopeCrossAccount, FeatureSenderOTLPGRPC, FeatureEnrichmentGeoIP} {
+	for _, feat := range []string{FeatureParserCloudFrontParquet, FeatureScopeOrganization, FeatureEnrichmentUserAgent, FeatureSenderOTLPGRPC, FeatureEnrichmentGeoIP} {
 		if err := AssertFeature(proStatus, "production", feat); !errors.Is(err, ErrFeatureNotEntitled) {
 			t.Errorf("expected ErrFeatureNotEntitled for %s on Pro, got: %v", feat, err)
 		}
