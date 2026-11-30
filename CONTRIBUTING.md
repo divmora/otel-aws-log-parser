@@ -102,3 +102,13 @@ This project uses [Release Please](https://github.com/googleapis/release-please)
 ## Licensing & Contributor Terms
 
 By submitting a pull request, you agree that your contributions will be licensed under the project's [Business Source License 1.1 (BSL 1.1)](LICENSE), with the understanding that they will convert to the Apache License 2.0 under the standard Change Date schedule.
+
+### Contributor License Agreement
+
+Before a pull request can be merged, you need to sign the [DIVMORA BSL Contributor License Agreement](https://github.com/divmora/.github/blob/main/CLA-BSL.md). The CLA bot will ask on your first pull request. To sign, reply with this comment:
+
+```
+I have read the CLA Document and I hereby sign the CLA
+```
+
+You only sign once. Your signature covers every DIVMORA BSL-licensed repository. Comment `recheck` if the check doesn't update.
